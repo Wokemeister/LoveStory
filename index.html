@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lovestory</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#fbe4ec;--card:#fff;--tx:#3a1a28;--mu:#8f6a79;--ac:#e91e63;--ac2:#ff5c93;--bd:#f6d3df;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a0f14;--card:#27171e;--tx:#fbe9ee;--mu:#b998a4;--ac:#ff6b8e;--ac2:#ff9a70;--bd:#3c2630;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a0f14;--card:#27171e;--tx:#fbe9ee;--mu:#b998a4;--ac:#ff6b8e;--ac2:#ff9a70;--bd:#3c2630;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+#top{position:sticky;top:env(safe-area-inset-top,0px);z-index:7;height:54px;background:var(--card);display:flex;align-items:center;gap:10px;padding:0 14px;box-shadow:0 1px 4px rgba(233,30,99,.2)}
+#top .logo{font-weight:800;font-size:24px;color:var(--ac);letter-spacing:-1px;white-space:nowrap}
+#top .sr{flex:1;max-width:260px;background:var(--bg);border-radius:99px;padding:7px 14px;color:var(--mu);font-size:14px;white-space:nowrap;overflow:hidden}
+#top .me{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+#nav{position:sticky;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:6;background:var(--card);display:flex;justify-content:center;border-bottom:1px solid var(--bd)}
+#nav button{flex:1;max-width:140px;border:0;background:none;color:var(--mu);padding:8px 0 6px;font:inherit;font-size:11px;cursor:pointer;border-bottom:3px solid transparent}
+#nav button span{display:block;font-size:22px}#nav button.on{color:var(--ac);border-bottom-color:var(--ac);font-weight:700}
+#wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1100px;margin:0 auto;padding:14px 12px 40px;justify-content:center}
+aside{display:none}
+@media(min-width:1000px){#wrap{grid-template-columns:240px minmax(0,600px) 260px}aside{display:block;position:sticky;top:130px;align-self:start}}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:10px;cursor:pointer;font-weight:600}.side a:hover{background:var(--bd)}
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.hearts i{position:absolute;bottom:-50px;font-style:normal;opacity:.2;animation:fl linear infinite}
+@keyframes fl{to{transform:translateY(-120vh) rotate(25deg)}}
+@media(prefers-reduced-motion:reduce){.hearts i{animation:none;bottom:auto;top:20%}}
+.act{flex:1;border:0!important;background:none!important;border-radius:8px!important}.act:hover{background:var(--bd)!important}.act.on{color:var(--ac)}
+.ring{padding:3px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));width:62px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(233,30,99,.14)}
+.av{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;font-size:42px;flex:none}
+.av.s{width:44px;height:44px;font-size:22px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;border:1px solid var(--bd);font-size:12px;margin:2px 3px 2px 0;color:var(--mu);cursor:default}
+.chip.hi,.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}.chip.sel{cursor:pointer}
+button.pri{border:0;border-radius:99px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font:inherit;font-weight:700;padding:11px 22px;cursor:pointer}
+button.gh{border:1px solid var(--bd);border-radius:99px;background:var(--card);color:var(--tx);font:inherit;padding:9px 16px;cursor:pointer}
+.acts{display:flex;justify-content:center;gap:28px;margin-top:14px}
+.round{width:62px;height:62px;border-radius:50%;border:1px solid var(--bd);background:var(--card);font-size:26px;cursor:pointer}
+.round.love{background:linear-gradient(135deg,var(--ac),var(--ac2));border:0;color:#fff}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;margin:4px 0 10px}
+label{font-size:13px;color:var(--mu);font-weight:600}
+.mu{color:var(--mu);font-size:13px}.row{display:flex;gap:12px;align-items:center}
+.msg{max-width:78%;padding:8px 12px;border-radius:16px;margin:4px 0;width:fit-content}
+.msg.me{margin-left:auto;background:var(--ac);color:#fff}.msg.them{background:var(--bd)}
+#toast{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);z-index:9;padding:20px}
+#toast .card{text-align:center;max-width:340px}
+h2{margin:4px 0 10px}
+</style></head><body>
+<div id="top"><span class="logo">💗 lovestory</span><div class="sr">🔍 Search for love…</div><div class="me" id="tm"></div></div>
+<div id="nav"></div><div class="hearts" id="hh"></div>
+<div id="wrap"><aside class="side" id="l"></aside><main id="m"></main><aside id="r"></aside></div><div id="toast"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const P=[
+{id:1,n:"Elin",a:29,c:"Stockholm",g:"Woman",l:"Long-term relationship",b:"Bookshop daydreamer. Looking for someone to share quiet Sundays and loud dinners with.",i:["Books","Coffee","Travel","Cooking"],e:"🌸",h:340},
+{id:2,n:"Marcus",a:33,c:"Gothenburg",g:"Man",l:"Marriage",b:"Sailor, amateur chef, terrible at darts. Ready for the real thing.",i:["Sailing","Cooking","Dogs","Music"],e:"⛵",h:200},
+{id:3,n:"Sofia",a:27,c:"Malmö",g:"Woman",l:"Dating",b:"Yoga in the morning, jazz at night. Let’s see where a good conversation goes.",i:["Yoga","Jazz","Art","Coffee"],e:"🧘",h:280},
+{id:4,n:"Jonas",a:35,c:"Jönköping",g:"Man",l:"Long-term relationship",b:"Hiker with a golden retriever. Weekend plans: forest, fire, good company.",i:["Hiking","Dogs","Film","Running"],e:"🥾",h:130},
+{id:5,n:"Alex",a:30,c:"Uppsala",g:"Non-binary",l:"Friendship first",b:"Gamer, baker, cat person. Slow and honest beats fast and flashy.",i:["Gaming","Baking","Cats","Film"],e:"🎮",h:260},
+{id:6,n:"Amira",a:31,c:"Stockholm",g:"Woman",l:"Marriage",b:"Architect who loves old cities. Looking for my travel partner for life.",i:["Travel","Art","Books","Running"],e:"🏛️",h:30},
+{id:7,n:"Lukas",a:28,c:"Linköping",g:"Man",l:"Dating",b:"Musician. I will write you a song if you make me pancakes.",i:["Music","Baking","Coffee","Jazz"],e:"🎸",h:15},
+{id:8,n:"Maja",a:34,c:"Eksjö",g:"Woman",l:"Long-term relationship",b:"Small-town soul, big heart. Love lakes, trails and long talks.",i:["Hiking","Cats","Yoga","Books"],e:"🌲",h:150},
+{id:9,n:"David",a:37,c:"Örebro",g:"Man",l:"Long-term relationship",b:"Runner and film nerd. Looking for a partner in crime for movie nights.",i:["Running","Film","Gaming","Dogs"],e:"🏃",h:210},
+{id:10,n:"Noor",a:26,c:"Lund",g:"Woman",l:"Dating",b:"PhD student, plant collector. Curious, kind, a little chaotic.",i:["Books","Art","Cats","Travel"],e:"🪴",h:100}];
+const INT=["Hiking","Cooking","Jazz","Travel","Books","Gaming","Yoga","Dogs","Cats","Film","Coffee","Art","Running","Music","Baking","Sailing"];
+const REPL=["That sounds lovely 😊","Haha, tell me more!","I was just thinking the same thing.","Would you like to grab a coffee this week?","You seem really easy to talk to.","What does a perfect weekend look like for you?"];
+let S={me:null,liked:[],passed:[],matches:[],chats:{},posts:[
+{id:101,by:"Marcus & Elin",e:"💞",t:"We matched in March, had our first coffee in April, and moved in together in October. Thank you Lovestory!",l:24,ld:0},
+{id:102,by:"Jonas",e:"🥾",t:"Went on a first hike date today. Sunshine, a dog that stole the sandwich, and a second date booked. 🐕",l:11,ld:0},
+{id:103,by:"Sofia",e:"🧘",t:"Tip: start with a voice message instead of small talk. It changes everything.",l:8,ld:0}]};
+let T="feed",chat=null,sel=[],esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+try{const r=localStorage.getItem("lovestory");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem("lovestory",JSON.stringify(S))}catch(e){}};
+const av=(p,s)=>`<div class="av ${s?"s":""}" style="background:linear-gradient(135deg,hsl(${p.h},75%,70%),hsl(${(p.h+40)%360},70%,55%))">${p.e}</div>`;
+const pref=p=>!S.me||S.me.w=="Everyone"||(S.me.w=="Women"&&p.g=="Woman")||(S.me.w=="Men"&&p.g=="Man")||(S.me.w=="Non-binary people"&&p.g=="Non-binary");
+const sh=p=>p.i.filter(x=>(S.me?.i||[]).includes(x));
+const comp=p=>Math.min(98,45+sh(p).length*17+(p.l==S.me?.l?10:0));
+function nav(){const t=[["feed","🏠","Home"],["discover","💘","Find love"],["matches","💬","Matches"],["me","👤","Profile"]];
+document.getElementById("nav").innerHTML=S.me?t.map(x=>`<button class="${T==x[0]&&!chat?"on":""}" onclick="T='${x[0]}';chat=null;draw()"><span>${x[1]}</span>${x[2]}${x[0]=="matches"&&S.matches.length?" ("+S.matches.length+")":""}</button>`).join(""):"";
+document.getElementById("tm").innerHTML=S.me?`<span class="av s" style="width:34px;height:34px;font-size:18px;background:linear-gradient(135deg,var(--ac),var(--ac2))">😊</span>${esc(S.me.n)}`:"";sides()}
+function sides(){const l=document.getElementById("l"),r=document.getElementById("r");if(!S.me){l.innerHTML=r.innerHTML="";return}
+const L=[["feed","🏠","Home"],["discover","💘","Find love"],["matches","💬","Matches"],["me","👤","My profile"]];
+l.innerHTML=L.map(x=>`<a onclick="T='${x[0]}';chat=null;draw()"><span style="font-size:22px">${x[1]}</span>${x[2]}</a>`).join("")+`<p class="mu">💗 Lovestory · only for people looking for love</p>`;
+r.innerHTML=`<div class="card"><b>💞 Your matches</b>`+(S.matches.length?S.matches.map(id=>{const p=P.find(x=>x.id==id);return`<a class="row" style="padding:8px 0;cursor:pointer" onclick="T='matches';chat=${id};draw()">${av(p,1)}<b>${p.n}</b><span style="margin-left:auto;color:#2fbf71">●</span></a>`}).join(""):`<p class="mu">No matches yet. Like someone on Find love 💘</p>`)+`</div><div class="card"><b>💡 Love tip</b><p class="mu">Ask one real question in your first message. Curiosity is the most attractive thing there is. 💕</p></div>`}
+function draw(){nav();const m=document.getElementById("m");
+m.innerHTML=!S.me?join():chat?chatV():T=="discover"?disc():T=="feed"?feed():T=="matches"?mat():prof();scrollTo(0,0)}
+function join(){const me=S.me||{};if(!sel.length&&me.i)sel=[...me.i];
+return`<div class="card"><h2>Welcome to Lovestory 💘</h2><p class="mu">A place only for people who are looking for love. No likes for likes’ sake: everyone here wants a real relationship. Create your profile to begin.</p>
+<label>First name</label><input id="n" maxlength="30" value="${esc(me.n||"")}">
+<label>Age (18 or older)</label><input id="a" type="number" min="18" max="99" value="${me.a||""}">
+<label>City</label><input id="c" value="${esc(me.c||"")}">
+<label>I am</label><select id="g">${["Woman","Man","Non-binary"].map(x=>`<option ${me.g==x?"selected":""}>${x}</option>`).join("")}</select>
+<label>I am interested in</label><select id="w">${["Everyone","Women","Men","Non-binary people"].map(x=>`<option ${me.w==x?"selected":""}>${x}</option>`).join("")}</select>
+<label>I am looking for</label><select id="l">${["Long-term relationship","Marriage","Dating","Friendship first"].map(x=>`<option ${me.l==x?"selected":""}>${x}</option>`).join("")}</select>
+<label>About me</label><textarea id="b" rows="3" maxlength="240">${esc(me.b||"")}</textarea>
+<label>Interests (pick a few)</label><div>${INT.map(x=>`<span class="chip sel ${sel.includes(x)?"on":""}" onclick="tg('${x}')">${x}</span>`).join("")}</div><br>
+<label style="display:flex;gap:8px;align-items:center"><input id="ok" type="checkbox" style="width:auto;margin:0"> I confirm that I am 18 or older and looking for a serious connection.</label><br>
+<button class="pri" onclick="go()">${S.me?"Save profile":"Join Lovestory"}</button></div>`}
+function tg(x){const f=["n","a","c","b"].map(k=>document.getElementById(k).value);sel=sel.includes(x)?sel.filter(y=>y!=x):[...sel,x];draw2();["n","a","c","b"].forEach((k,i)=>document.getElementById(k).value=f[i])}
+function go(){const v=k=>document.getElementById(k).value.trim();
+if(!v("n"))return alert("Please enter your name.");if(+v("a")<18)return alert("You must be 18 or older.");if(!document.getElementById("ok").checked)return alert("Please confirm the checkbox.");
+S.me={n:v("n"),a:+v("a"),c:v("c"),g:v("g"),w:v("w"),l:v("l"),b:v("b"),i:sel.length?sel:["Coffee"],e:"😊",h:340};delete S._d;save();T="feed";draw()}
+function disc(){const L=P.filter(p=>!S.liked.includes(p.id)&&!S.passed.includes(p.id)&&pref(p)).sort((a,b)=>comp(b)-comp(a));
+if(!L.length)return`<div class="card" style="text-align:center"><h2>You have seen everyone for now 💫</h2><p class="mu">New people join every day. Check your matches or share a love story.</p><button class="gh" onclick="S.passed=[];save();draw()">Show passed profiles again</button></div>`;
+const p=L[0];return`<div class="card"><div class="row">${av(p)}<div><div style="font-size:22px;font-weight:800">${p.n}, ${p.a}</div><div class="mu">📍 ${p.c}</div><span class="chip hi">${comp(p)}% compatible</span></div></div>
+<p>${p.b}</p><div class="mu" style="margin-bottom:6px">Looking for: <b>${p.l}</b></div><div>${p.i.map(x=>`<span class="chip ${sh(p).includes(x)?"hi":""}">${x}</span>`).join("")}</div>
+<div class="acts"><button class="round" onclick="pass(${p.id})">✕</button><button class="round love" onclick="like(${p.id})">❤</button></div></div><p class="mu" style="text-align:center">${L.length-1} more profile${L.length==2?"":"s"} waiting</p>`}
+function pass(id){S.passed.push(id);save();draw()}
+function like(id){S.liked.push(id);const p=P.find(x=>x.id==id);
+if((id*7+S.me.n.length)%10<6){S.matches.push(id);S.chats[id]=[{f:1,t:"Hi "+S.me.n+"! I’m so happy we matched 😊"}];
+const t=document.getElementById("toast");t.style.display="grid";t.innerHTML=`<div class="card"><div style="font-size:48px">💞</div><h2>It’s a match!</h2><p>You and ${p.n} liked each other.</p><button class="pri" onclick="document.getElementById('toast').style.display='none';chat=${id};draw()">Say hello</button><br><br><button class="gh" onclick="document.getElementById('toast').style.display='none';draw()">Keep browsing</button></div>`}
+save();draw()}
+let oc=null;
+function feed(){const st=P.slice(0,8).map(p=>`<div style="flex:none;width:70px;text-align:center;cursor:pointer" onclick="T='discover';draw()"><div class="ring"><div class="av s" style="width:56px;height:56px;font-size:28px;border:3px solid var(--card);background:hsl(${p.h},75%,75%)">${p.e}</div></div><div class="mu">${p.n}</div></div>`).join("");
+return`<div class="card" style="display:flex;gap:10px;overflow-x:auto"><div style="flex:none;width:70px;text-align:center"><div class="ring"><div class="av s" style="width:56px;height:56px;font-size:28px;border:3px solid var(--card);background:var(--bd)">💗</div></div><div class="mu">New</div></div>${st}</div>
+<div class="card"><div class="row"><span class="av s" style="background:linear-gradient(135deg,var(--ac),var(--ac2))">😊</span><textarea id="pt" rows="1" maxlength="300" placeholder="What’s on your mind, ${esc(S.me.n)}? 💭" style="margin:0;border-radius:22px"></textarea></div>
+<div style="display:flex;margin-top:10px"><button class="gh act" onclick="post()">💗 Share your love story</button><button class="gh act" onclick="T='discover';draw()">💘 Find love</button></div></div>`+
+S.posts.map(x=>{const n=x.l+(x.ld?1:0),cm=x.cm||[];return`<div class="card"><div class="row"><div class="av s" style="background:var(--bd)">${x.e}</div><div><b>${esc(x.by)}</b><div class="mu">${x.id>200?"Just now":"Earlier"} · 💗</div></div></div><p>${esc(x.t)}</p>
+<div class="mu" style="display:flex;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--bd)"><span>💗❤️ ${n}</span><span>${cm.length} comment${cm.length==1?"":"s"}</span></div>
+<div style="display:flex;padding-top:4px"><button class="gh act ${x.ld?"on":""}" onclick="lk(${x.id})">${x.ld?"❤️":"🤍"} Love</button><button class="gh act" onclick="oc=${x.id};draw();document.getElementById('ci').focus()">💬 Comment</button></div>
+${cm.map(c=>`<div style="background:var(--bg);border-radius:14px;padding:6px 12px;margin-top:6px"><b>${esc(c.by)}</b> ${esc(c.t)}</div>`).join("")}
+${oc==x.id?`<input id="ci" placeholder="Write a comment… 💕" style="margin:8px 0 0;border-radius:22px" onkeydown="if(event.key=='Enter')cmt(${x.id})">`:""}</div>`}).join("")}
+function cmt(id){const i=document.getElementById("ci"),t=i.value.trim();if(!t)return;const x=S.posts.find(p=>p.id==id);(x.cm=x.cm||[]).push({by:S.me.n,t});save();draw()}
+function post(){const t=document.getElementById("pt").value.trim();if(!t)return;S.posts.unshift({id:Date.now(),by:S.me.n,e:S.me.e,t,l:0,ld:0});save();draw()}
+function lk(id){const x=S.posts.find(p=>p.id==id);x.ld=x.ld?0:1;save();draw()}
+function mat(){if(!S.matches.length)return`<div class="card" style="text-align:center"><h2>No matches yet</h2><p class="mu">Like a few profiles on Discover. Your matches will show up here.</p></div>`;
+return`<h2>Your matches 💞</h2>`+S.matches.map(id=>{const p=P.find(x=>x.id==id),c=S.chats[id]||[];return`<div class="card row" style="cursor:pointer" onclick="chat=${id};draw()">${av(p,1)}<div><b>${p.n}, ${p.a}</b><div class="mu">${esc((c[c.length-1]||{}).t||"Say hello!")}</div></div></div>`}).join("")}
+function chatV(){const p=P.find(x=>x.id==chat),c=S.chats[chat]||[];
+return`<div class="row" style="margin-bottom:10px"><button class="gh" onclick="chat=null;draw()">←</button>${av(p,1)}<b>${p.n}</b><button class="pri" style="margin-left:auto" onclick="startCall()">📹 Video call</button></div><div class="card" style="min-height:260px">${c.map(x=>`<div class="msg ${x.f?"them":"me"}">${esc(x.t)}</div>`).join("")}</div>
+<div class="row"><input id="ms" placeholder="Write a message…" style="margin:0" onkeydown="if(event.key=='Enter')send()"><button class="pri" onclick="send()">Send</button></div>`}
+function send(){const i=document.getElementById("ms"),t=i.value.trim();if(!t)return;const id=chat;(S.chats[id]=S.chats[id]||[]).push({f:0,t});save();draw();
+setTimeout(()=>{S.chats[id].push({f:1,t:REPL[Math.floor(Math.random()*REPL.length)]});save();if(chat==id)draw()},1200)}
+function prof(){const m=S.me;return`<div class="card"><div class="row">${av(m)}<div><div style="font-size:22px;font-weight:800">${esc(m.n)}, ${m.a}</div><div class="mu">📍 ${esc(m.c||"Somewhere lovely")}</div><span class="chip hi">${m.l}</span></div></div><p>${esc(m.b)||"<i>No bio yet</i>"}</p>${m.i.map(x=>`<span class="chip">${x}</span>`).join("")}<p class="mu">Interested in: ${m.w}</p>
+<button class="pri" onclick="S.me.i=S.me.i;sel=[...S.me.i];S.editing=1;draw2()">Edit profile</button> <button class="gh" onclick="delAcc()">Delete account</button></div>
+<p class="mu" style="text-align:center">Demo: profiles are fictional and data stays on this device.</p>`}
+function delAcc(){if(confirm('Delete your profile and all data?')){S={me:null,liked:[],passed:[],matches:[],chats:{},posts:S.posts};save();sel=[];draw()}}
+function startCall(){alert("Video calls need real accounts. Set up Supabase first (see README).")}
+function draw2(){document.getElementById("m").innerHTML=join();nav()}
+const hh=document.getElementById("hh");for(let k=0;k<18;k++){const i=document.createElement("i");i.textContent=["💗","💖","💕","❤️"][k%4];i.style.cssText=`left:${k*5.7%100}%;font-size:${16+k*5%26}px;animation-duration:${14+k*3%14}s;animation-delay:-${k*2.3%14}s`;hh.appendChild(i)}
+draw();
+</script>
+<script src="accounts.js"></script></body></html>
