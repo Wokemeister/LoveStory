@@ -42,9 +42,9 @@ label{font-size:13px;color:var(--mu);font-weight:600}
 .msg.me{margin-left:auto;background:var(--ac);color:#fff}.msg.them{background:var(--bd)}
 #toast{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);z-index:9;padding:20px}
 #toast .card{text-align:center;max-width:340px}
-h2{margin:4px 0 10px}
+h2{margin:4px 0 10px}.bdg{background:var(--ac);color:#fff;border-radius:99px;padding:0 7px;font-size:11px;margin-left:6px}
 </style></head><body>
-<div id="top"><span class="logo">💗 lovestory</span><div class="sr">🔍 Search for love…</div><div class="me" id="tm"></div></div>
+<div id="top"><span class="logo">💗 lovestory</span><div class="sr" style="cursor:pointer" onclick="if(S.me){T='discover';chat=null;draw();setTimeout(()=>{const e=document.getElementById('fq');e&&e.focus()},60)}">🔍 Search for love…</div><div class="me" id="tm"></div></div>
 <div id="nav"></div><div class="hearts" id="hh"></div>
 <div id="wrap"><aside class="side" id="l"></aside><main id="m"></main><aside id="r"></aside></div><div id="toast"></div>
 <script src="config.js"></script>
@@ -67,15 +67,27 @@ let S={me:null,liked:[],passed:[],matches:[],chats:{},posts:[
 {id:101,by:"Marcus & Elin",e:"💞",t:"We matched in March, had our first coffee in April, and moved in together in October. Thank you Lovestory!",l:24,ld:0},
 {id:102,by:"Jonas",e:"🥾",t:"Went on a first hike date today. Sunshine, a dog that stole the sandwich, and a second date booked. 🐕",l:11,ld:0},
 {id:103,by:"Sofia",e:"🧘",t:"Tip: start with a voice message instead of small talk. It changes everything.",l:8,ld:0}]};
-let T="feed",chat=null,sel=[],esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let PH=null,GH=[],F={q:"",min:18,max:99,l:"Any",i:"Any"},T="feed",chat=null,sel=[],esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 try{const r=localStorage.getItem("lovestory");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem("lovestory",JSON.stringify(S))}catch(e){}};
-const av=(p,s)=>`<div class="av ${s?"s":""}" style="background:linear-gradient(135deg,hsl(${p.h},75%,70%),hsl(${(p.h+40)%360},70%,55%))">${p.e}</div>`;
+const av=(p,s)=>{const ph=p.p&&/^https:\/\//.test(p.p)?p.p.replace(/["'()\\\s]/g,""):"";const bg=ph?"url("+ph+") center/cover":"linear-gradient(135deg,hsl("+p.h+",75%,70%),hsl("+((p.h+40)%360)+",70%,55%))";return`<div class="av ${s?"s":""}" style="background:${bg}">${ph?"":p.e}</div>`};
 const pref=p=>!S.me||S.me.w=="Everyone"||(S.me.w=="Women"&&p.g=="Woman")||(S.me.w=="Men"&&p.g=="Man")||(S.me.w=="Non-binary people"&&p.g=="Non-binary");
 const sh=p=>p.i.filter(x=>(S.me?.i||[]).includes(x));
 const comp=p=>Math.min(98,45+sh(p).length*17+(p.l==S.me?.l?10:0));
-function nav(){const t=[["feed","🏠","Home"],["discover","💘","Find love"],["matches","💬","Matches"],["me","👤","Profile"]];
-document.getElementById("nav").innerHTML=S.me?t.map(x=>`<button class="${T==x[0]&&!chat?"on":""}" onclick="T='${x[0]}';chat=null;draw()"><span>${x[1]}</span>${x[2]}${x[0]=="matches"&&S.matches.length?" ("+S.matches.length+")":""}</button>`).join(""):"";
+const safeUrl=u=>/^https:\/\/[\w.\-\/~?=%&]+$/.test(u||"")?u:"";
+const det=p=>{const a=[p.job&&"💼 "+p.job,p.edu&&"🎓 "+p.edu,p.ht&&"📏 "+p.ht+" cm",p.ch&&"👶 "+p.ch].filter(Boolean);return a.length?`<div class="mu" style="margin:6px 0">${a.join(" · ")}</div>`:""};
+const gal=p=>(p.gl||[]).map(safeUrl).filter(Boolean).map(u=>`<img src="${u}" onclick="zoom(this.src)" style="width:72px;height:72px;object-fit:cover;border-radius:10px;margin:4px 6px 4px 0;cursor:pointer">`).join("");
+function zoom(u){u=safeUrl(u);if(!u)return;const t=document.getElementById("toast");t.style.display="grid";t.innerHTML=`<div class="card" style="padding:8px;max-width:440px;text-align:center"><img src="${u}" style="width:100%;border-radius:10px"><br><br><button class="gh" onclick="document.getElementById('toast').style.display='none'">Close</button></div>`}
+const fit=p=>{const q=F.q.trim().toLowerCase();return(!q||[p.n,p.c,p.b,...(p.i||[])].join(" ").toLowerCase().includes(q))&&p.a>=F.min&&p.a<=F.max&&(F.l=="Any"||p.l==F.l)&&(F.i=="Any"||(p.i||[]).includes(F.i))};
+function setF(k,v){F[k]=v;draw()}
+function fbar(){const opt=(arr,cur,any)=>arr.map(x=>`<option value="${x}" ${cur==x?"selected":""}>${x=="Any"?any:x}</option>`).join("");
+return`<div class="card" style="padding:10px"><input id="fq" placeholder="🔍 Search name, city or interest" value="${esc(F.q)}" style="margin:0" onchange="setF('q',this.value)">
+<div class="row" style="margin-top:8px;flex-wrap:wrap"><span class="mu">Age</span><input type="number" min="18" max="99" value="${F.min}" style="width:70px;margin:0" onchange="setF('min',+this.value||18)"><span class="mu">to</span><input type="number" min="18" max="99" value="${F.max}" style="width:70px;margin:0" onchange="setF('max',+this.value||99)">
+<select style="width:auto;margin:0" onchange="setF('l',this.value)">${opt(["Any","Long-term relationship","Marriage","Dating","Friendship first"],F.l,"Any goal")}</select>
+<select style="width:auto;margin:0" onchange="setF('i',this.value)">${opt(["Any",...INT],F.i,"Any interest")}</select>
+<a style="color:var(--ac);cursor:pointer;font-weight:700" onclick="F={q:'',min:18,max:99,l:'Any',i:'Any'};draw()">Reset</a></div></div>`}
+function nav(){const t=[["feed","🏠","Home"],["discover","💘","Find love"],["matches","💬","Matches"],["me","👤","Profile"],...(S.adm?[["admin","🛡️","Admin"]]:[])];
+document.getElementById("nav").innerHTML=S.me?t.map(x=>`<button class="${T==x[0]&&!chat?"on":""}" onclick="T='${x[0]}';chat=null;draw()"><span>${x[1]}</span>${x[2]}${x[0]=="matches"&&S.unr?" <b class=\"bdg\">"+S.unr+"</b>":""}</button>`).join(""):"";
 document.getElementById("tm").innerHTML=S.me?`<span class="av s" style="width:34px;height:34px;font-size:18px;background:linear-gradient(135deg,var(--ac),var(--ac2))">😊</span>${esc(S.me.n)}`:"";sides()}
 function sides(){const l=document.getElementById("l"),r=document.getElementById("r");if(!S.me){l.innerHTML=r.innerHTML="";return}
 const L=[["feed","🏠","Home"],["discover","💘","Find love"],["matches","💬","Matches"],["me","👤","My profile"]];
@@ -91,19 +103,25 @@ return`<div class="card"><h2>Welcome to Lovestory 💘</h2><p class="mu">A place
 <label>I am</label><select id="g">${["Woman","Man","Non-binary"].map(x=>`<option ${me.g==x?"selected":""}>${x}</option>`).join("")}</select>
 <label>I am interested in</label><select id="w">${["Everyone","Women","Men","Non-binary people"].map(x=>`<option ${me.w==x?"selected":""}>${x}</option>`).join("")}</select>
 <label>I am looking for</label><select id="l">${["Long-term relationship","Marriage","Dating","Friendship first"].map(x=>`<option ${me.l==x?"selected":""}>${x}</option>`).join("")}</select>
+<label>Profile photo (optional)</label><input id="ph" type="file" accept="image/*" onchange="PH=this.files[0];this.nextElementSibling.textContent=PH?'✓ '+PH.name:''"><div class="mu" style="margin:-6px 0 10px">${PH?"✓ "+esc(PH.name):""}</div><label>More photos: up to 3 (optional)</label><input id="gh" type="file" accept="image/*" multiple onchange="GH=[...this.files].slice(0,3);this.nextElementSibling.textContent=GH.length?'✓ '+GH.length+' selected':''"><div class="mu" style="margin:-6px 0 10px">${GH.length?"✓ "+GH.length+" selected":""}</div>
+<label>Job</label><input id="job" maxlength="60" value="${esc(me.job||"")}">
+<label>Education</label><input id="edu" maxlength="60" value="${esc(me.edu||"")}">
+<label>Height (cm)</label><input id="ht" type="number" min="120" max="230" value="${me.ht||""}">
+<label>Children</label><select id="ch">${["","No children","Have children","Want children","Don’t want children"].map(x=>`<option ${me.ch==x?"selected":""}>${x}</option>`).join("")}</select>
 <label>About me</label><textarea id="b" rows="3" maxlength="240">${esc(me.b||"")}</textarea>
 <label>Interests (pick a few)</label><div>${INT.map(x=>`<span class="chip sel ${sel.includes(x)?"on":""}" onclick="tg('${x}')">${x}</span>`).join("")}</div><br>
 <label style="display:flex;gap:8px;align-items:center"><input id="ok" type="checkbox" style="width:auto;margin:0"> I confirm that I am 18 or older and looking for a serious connection.</label><br>
 <button class="pri" onclick="go()">${S.me?"Save profile":"Join Lovestory"}</button></div>`}
-function tg(x){const f=["n","a","c","b"].map(k=>document.getElementById(k).value);sel=sel.includes(x)?sel.filter(y=>y!=x):[...sel,x];draw2();["n","a","c","b"].forEach((k,i)=>document.getElementById(k).value=f[i])}
+function tg(x){const f=["n","a","c","b","job","edu","ht","g","w","l","ch"].map(k=>document.getElementById(k).value);sel=sel.includes(x)?sel.filter(y=>y!=x):[...sel,x];draw2();["n","a","c","b","job","edu","ht","g","w","l","ch"].forEach((k,i)=>document.getElementById(k).value=f[i])}
 function go(){const v=k=>document.getElementById(k).value.trim();
 if(!v("n"))return alert("Please enter your name.");if(+v("a")<18)return alert("You must be 18 or older.");if(!document.getElementById("ok").checked)return alert("Please confirm the checkbox.");
 S.me={n:v("n"),a:+v("a"),c:v("c"),g:v("g"),w:v("w"),l:v("l"),b:v("b"),i:sel.length?sel:["Coffee"],e:"😊",h:340};delete S._d;save();T="feed";draw()}
-function disc(){const L=P.filter(p=>!S.liked.includes(p.id)&&!S.passed.includes(p.id)&&pref(p)).sort((a,b)=>comp(b)-comp(a));
+function disc(){return fbar()+disc0()}
+function disc0(){const L=P.filter(p=>!S.liked.includes(p.id)&&!S.passed.includes(p.id)&&pref(p)&&fit(p)).sort((a,b)=>comp(b)-comp(a));
 if(!L.length)return`<div class="card" style="text-align:center"><h2>You have seen everyone for now 💫</h2><p class="mu">New people join every day. Check your matches or share a love story.</p><button class="gh" onclick="S.passed=[];save();draw()">Show passed profiles again</button></div>`;
 const p=L[0];return`<div class="card"><div class="row">${av(p)}<div><div style="font-size:22px;font-weight:800">${p.n}, ${p.a}</div><div class="mu">📍 ${p.c}</div><span class="chip hi">${comp(p)}% compatible</span></div></div>
-<p>${p.b}</p><div class="mu" style="margin-bottom:6px">Looking for: <b>${p.l}</b></div><div>${p.i.map(x=>`<span class="chip ${sh(p).includes(x)?"hi":""}">${x}</span>`).join("")}</div>
-<div class="acts"><button class="round" onclick="pass(${p.id})">✕</button><button class="round love" onclick="like(${p.id})">❤</button></div></div><p class="mu" style="text-align:center">${L.length-1} more profile${L.length==2?"":"s"} waiting</p>`}
+<p>${p.b}</p>${det(p)}<div>${gal(p)}</div><div class="mu" style="margin-bottom:6px">Looking for: <b>${p.l}</b></div><div>${p.i.map(x=>`<span class="chip ${sh(p).includes(x)?"hi":""}">${x}</span>`).join("")}</div>
+<div class="mu" style="margin-top:8px"><a onclick="reportUser(${p.id})" style="cursor:pointer">🚩 Report</a> · <a onclick="blockUser(${p.id})" style="cursor:pointer">🚫 Block</a></div><div class="acts"><button class="round" onclick="pass(${p.id})">✕</button><button class="round love" onclick="like(${p.id})">❤</button></div></div><p class="mu" style="text-align:center">${L.length-1} more profile${L.length==2?"":"s"} waiting</p>`}
 function pass(id){S.passed.push(id);save();draw()}
 function like(id){S.liked.push(id);const p=P.find(x=>x.id==id);
 if((id*7+S.me.n.length)%10<6){S.matches.push(id);S.chats[id]=[{f:1,t:"Hi "+S.me.n+"! I’m so happy we matched 😊"}];
@@ -123,16 +141,17 @@ function cmt(id){const i=document.getElementById("ci"),t=i.value.trim();if(!t)re
 function post(){const t=document.getElementById("pt").value.trim();if(!t)return;S.posts.unshift({id:Date.now(),by:S.me.n,e:S.me.e,t,l:0,ld:0});save();draw()}
 function lk(id){const x=S.posts.find(p=>p.id==id);x.ld=x.ld?0:1;save();draw()}
 function mat(){if(!S.matches.length)return`<div class="card" style="text-align:center"><h2>No matches yet</h2><p class="mu">Like a few profiles on Discover. Your matches will show up here.</p></div>`;
-return`<h2>Your matches 💞</h2>`+S.matches.map(id=>{const p=P.find(x=>x.id==id),c=S.chats[id]||[];return`<div class="card row" style="cursor:pointer" onclick="chat=${id};draw()">${av(p,1)}<div><b>${p.n}, ${p.a}</b><div class="mu">${esc((c[c.length-1]||{}).t||"Say hello!")}</div></div></div>`}).join("")}
+return`<h2>Your matches 💞</h2>`+S.matches.map(id=>{const p=P.find(x=>x.id==id),c=S.chats[id]||[];return`<div class="card row" style="cursor:pointer" onclick="chat=${id};draw()">${av(p,1)}<div><b>${p.n}, ${p.a}</b>${S.un&&S.un[id]?`<b class="bdg">${S.un[id]}</b>`:""}<div class="mu">${esc((c[c.length-1]||{}).t||"Say hello!")}</div></div></div>`}).join("")}
 function chatV(){const p=P.find(x=>x.id==chat),c=S.chats[chat]||[];
-return`<div class="row" style="margin-bottom:10px"><button class="gh" onclick="chat=null;draw()">←</button>${av(p,1)}<b>${p.n}</b><button class="pri" style="margin-left:auto" onclick="startCall()">📹 Video call</button></div><div class="card" style="min-height:260px">${c.map(x=>`<div class="msg ${x.f?"them":"me"}">${esc(x.t)}</div>`).join("")}</div>
+return`<div class="row" style="margin-bottom:10px"><button class="gh" onclick="chat=null;draw()">←</button>${av(p,1)}<b>${p.n}</b><button class="pri" style="margin-left:auto" onclick="startCall()">📹 Video call</button><button class="gh" title="Block" onclick="blockUser(chat)">🚫</button><button class="gh" title="Report" onclick="reportUser(chat)">🚩</button></div><div class="card" style="min-height:260px">${c.map(x=>`<div class="msg ${x.f?"them":"me"}">${esc(x.t)}</div>`).join("")}</div>
 <div class="row"><input id="ms" placeholder="Write a message…" style="margin:0" onkeydown="if(event.key=='Enter')send()"><button class="pri" onclick="send()">Send</button></div>`}
 function send(){const i=document.getElementById("ms"),t=i.value.trim();if(!t)return;const id=chat;(S.chats[id]=S.chats[id]||[]).push({f:0,t});save();draw();
 setTimeout(()=>{S.chats[id].push({f:1,t:REPL[Math.floor(Math.random()*REPL.length)]});save();if(chat==id)draw()},1200)}
-function prof(){const m=S.me;return`<div class="card"><div class="row">${av(m)}<div><div style="font-size:22px;font-weight:800">${esc(m.n)}, ${m.a}</div><div class="mu">📍 ${esc(m.c||"Somewhere lovely")}</div><span class="chip hi">${m.l}</span></div></div><p>${esc(m.b)||"<i>No bio yet</i>"}</p>${m.i.map(x=>`<span class="chip">${x}</span>`).join("")}<p class="mu">Interested in: ${m.w}</p>
+function prof(){const m=S.me;return`<div class="card"><div class="row">${av(m)}<div><div style="font-size:22px;font-weight:800">${esc(m.n)}, ${m.a}</div><div class="mu">📍 ${esc(m.c||"Somewhere lovely")}</div><span class="chip hi">${m.l}</span></div></div><p>${esc(m.b)||"<i>No bio yet</i>"}</p>${det({job:esc(m.job||""),edu:esc(m.edu||""),ht:m.ht,ch:esc(m.ch||"")})}<div>${gal(m)}</div>${m.i.map(x=>`<span class="chip">${x}</span>`).join("")}<p class="mu">Interested in: ${m.w}</p>
 <button class="pri" onclick="S.me.i=S.me.i;sel=[...S.me.i];S.editing=1;draw2()">Edit profile</button> <button class="gh" onclick="delAcc()">Delete account</button></div>
 <p class="mu" style="text-align:center">Demo: profiles are fictional and data stays on this device.</p>`}
 function delAcc(){if(confirm('Delete your profile and all data?')){S={me:null,liked:[],passed:[],matches:[],chats:{},posts:S.posts};save();sel=[];draw()}}
+function reportUser(){alert("Reporting needs real accounts.")}function blockUser(){alert("Blocking needs real accounts.")}
 function startCall(){alert("Video calls need real accounts. Set up Supabase first (see README).")}
 function draw2(){document.getElementById("m").innerHTML=join();nav()}
 const hh=document.getElementById("hh");for(let k=0;k<18;k++){const i=document.createElement("i");i.textContent=["💗","💖","💕","❤️"][k%4];i.style.cssText=`left:${k*5.7%100}%;font-size:${16+k*5%26}px;animation-duration:${14+k*3%14}s;animation-delay:-${k*2.3%14}s`;hh.appendChild(i)}

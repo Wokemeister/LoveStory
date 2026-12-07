@@ -1,6 +1,6 @@
-// Paste your Supabase project values here (Project Settings -> API).
-// The anon key is meant to be public; security comes from the Row Level Security rules in supabase.sql.
-// Leave empty to run the local demo (no accounts).
-window.LOVESTORY = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "",
-  // Optional TURN servers for video calls on strict networks, e.g. [{urls:"turn:your.server:3478",username:"u",credential:"p"}]
+// Supabase project values. The publishable key is meant to be public; security comes from the Row Level Security rules in the SQL files.
+window.LOVESTORY = { SUPABASE_URL: "https://hddzhvllnzsmdxsxprdn.supabase.co", SUPABASE_ANON_KEY: "sb_publishable_4CAN8-f0pdbbwXLMSk3RkQ_B2w6K8nZ",
+  // Optional TURN servers for video calls on strict networks
+  // Video calls: paste your TURN credentials URL here (free account at metered.ca, see README). Leave empty to use the shared public relay.
+  TURN_URL: "",
   ICE_SERVERS: [] };

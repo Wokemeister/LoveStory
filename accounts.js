@@ -14,23 +14,42 @@ async function sync() {
     q(sb.from("messages").select("*").order("created_at")),
     q(sb.from("posts").select("*").order("created_at", { ascending: false }).limit(50))]);
   P.length = 0;
-  pr.forEach(r => P.push({ id: nid(r.id), uid: r.id, n: r.name, a: r.age, c: r.city, g: r.gender, l: r.looking_for, b: r.bio || "", i: r.interests || [], e: r.emoji || "💗", h: r.hue || 340 }));
+  pr.forEach(r => P.push({ id: nid(r.id), uid: r.id, n: esc(r.name), a: r.age, c: esc(r.city || ""), g: esc(r.gender || ""), l: esc(r.looking_for || ""), b: esc(r.bio || ""), i: (r.interests || []).map(esc), e: r.emoji || "💗", h: r.hue || 340, p: r.photo_url, job: esc(r.job || ""), edu: esc(r.education || ""), ht: r.height || "", ch: esc(r.children || ""), gl: r.photos || [] }));
+  const have = id => P.some(x => x.id == id);
   const mine = lk.filter(l => l.from_id == U.id).map(l => l.to_id), theirs = lk.filter(l => l.to_id == U.id).map(l => l.from_id);
-  S.liked = mine.map(nid); S.matches = mine.filter(u => theirs.includes(u)).map(nid);
-  S.chats = {};
-  ms.forEach(m => { const o = m.from_id == U.id ? m.to_id : m.from_id; (S.chats[nid(o)] = S.chats[nid(o)] || []).push({ f: m.from_id == U.id ? 0 : 1, t: m.body }); });
-  S.posts = ps.map(r => ({ id: r.id + 1000, by: r.author_name, e: "💗", t: r.body, l: 0, ld: 0 }));
+  S.liked = mine.map(nid); S.matches = mine.filter(u => theirs.includes(u)).map(nid).filter(have);
+  S.chats = {}; S.un = {};
+  ms.forEach(m => {
+    const mineMsg = m.from_id == U.id, k = nid(mineMsg ? m.to_id : m.from_id); if (!have(k)) return;
+    (S.chats[k] = S.chats[k] || []).push({ f: mineMsg ? 0 : 1, t: m.body });
+    if (!mineMsg && !m.read_at) S.un[k] = (S.un[k] || 0) + 1;
+  });
+  S.posts = ps.filter(r => r.author_id == U.id || pr.some(x => x.id == r.author_id)).map(r => ({ id: r.id + 1000, by: r.author_name, e: "💗", t: r.body, l: 0, ld: 0 }));
+  recount();
 }
 async function load() {
   if (!U) { S.me = null; return draw(); }
   const [p] = await q(sb.from("profiles").select("*").eq("id", U.id));
-  S.me = p ? { n: p.name, a: p.age, c: p.city, g: p.gender, w: p.interested_in, l: p.looking_for, b: p.bio, i: p.interests, e: p.emoji || "💗", h: p.hue || 340 } : null;
+  S.me = p ? { n: p.name, a: p.age, c: p.city, g: p.gender, w: p.interested_in, l: p.looking_for, b: p.bio, i: p.interests, e: p.emoji || "💗", h: p.hue || 340, p: p.photo_url, job: p.job, edu: p.education, ht: p.height, ch: p.children, gl: p.photos || [] } : null;
+  { const ad = await sb.from("admins").select("user_id").eq("user_id", U.id); S.adm = !ad.error && ad.data.length > 0; }
   if (S.me) await sync();
   draw();
 }
 async function boot() { const { data } = await sb.auth.getSession(); U = data.session ? data.session.user : null; await load(); listen(); }
 
-const authV = () => `<div class="card"><h2>${S.up ? "Create your account" : "Log in"} 💗</h2><p class="mu">Lovestory is only for people who are 18+ and looking for love.</p>
+const authV = () => `
+<div style="text-align:center;padding:30px 14px 12px;border-radius:16px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;margin-bottom:12px">
+<div style="font-size:56px">💗</div><h1 style="margin:4px 0;font-size:38px;letter-spacing:-1px">lovestory</h1>
+<p style="font-size:18px;margin:6px 0 18px">Meet people who are really looking for love.</p>
+<button class="pri" style="background:#fff;color:var(--ac)" onclick="S.up=true;draw();document.getElementById('em').focus()">Create free account</button>
+<button class="gh" style="margin-left:8px;background:none;color:#fff;border-color:#fff" onclick="S.up=false;draw();document.getElementById('em').focus()">Log in</button>
+<p style="font-size:12px;opacity:.9;margin:16px 0 4px">18+ only · free to join · private chat and video calls</p></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+<div class="card"><div style="font-size:30px">📝</div><b>1. Create your profile</b><p class="mu">Add a photo, your interests and what kind of love you are looking for.</p></div>
+<div class="card"><div style="font-size:30px">💘</div><b>2. Find your match</b><p class="mu">Like people you click with. When you both like each other, it is a match.</p></div>
+<div class="card"><div style="font-size:30px">📹</div><b>3. Chat and video call</b><p class="mu">Talk privately in chat, or meet face to face on a video call.</p></div></div>
+<div class="card"><b>🛡️ Safe by design</b><p class="mu" style="margin-bottom:0">Everyone is 18+. Only people you have matched with can message or call you. You can report or block anyone with one tap.</p></div>
+<div class="card"><h2>${S.up ? "Create your account" : "Log in"} 💗</h2>
 <label>Email</label><input id="em" type="email" autocomplete="email"><label>Password (min 8 characters)</label><input id="pw" type="password" autocomplete="${S.up ? "new-password" : "current-password"}">
 <button class="pri" onclick="auth()">${S.up ? "Sign up" : "Log in"}</button>
 <p class="mu">${S.up ? "Already have an account?" : "New here?"} <a onclick="S.up=!S.up;draw()" style="color:var(--ac);cursor:pointer;font-weight:700">${S.up ? "Log in" : "Create an account"}</a></p></div>`;
@@ -42,11 +61,12 @@ window.auth = async () => {
   if (S.up && !r.data.session) return alert("Check your email to confirm your account, then log in.");
   await boot();
 };
-window.out = async () => { if (rx) { sb.removeChannel(rx); rx = null; } end(); await sb.auth.signOut(); U = null; S.me = null; P.length = 0; draw(); };
+window.out = async () => { if (rx) { sb.removeChannel(rx); rx = null; } if (mc) { sb.removeChannel(mc); mc = null; } end(); await sb.auth.signOut(); U = null; S.me = null; P.length = 0; draw(); };
 window.draw = function () {
   nav(); const m = document.getElementById("m");
-  m.innerHTML = !U ? authV() : !S.me ? join() : chat ? chatV() : T == "discover" ? disc() : T == "feed" ? feed() : T == "matches" ? mat() : prof();
+  m.innerHTML = !U ? authV() : !S.me ? join() : chat ? chatV() : T == "admin" && S.adm ? adminV() : T == "discover" ? disc() : T == "feed" ? feed() : T == "matches" ? mat() : prof();
   scrollTo(0, 0);
+  if (U && chat && S.un && S.un[chat]) markRead();
 };
 const _nav = window.nav;
 window.nav = function () { _nav(); if (U) document.getElementById("tm").innerHTML += ` <button class="gh" onclick="out()">Log out</button>`; };
@@ -55,8 +75,29 @@ window.go = async function () {
   if (!v("n")) return alert("Please enter your name.");
   if (+v("a") < 18) return alert("You must be 18 or older.");
   if (!document.getElementById("ok").checked) return alert("Please confirm the checkbox.");
-  const row = { id: U.id, name: v("n"), age: +v("a"), city: v("c"), gender: v("g"), interested_in: v("w"), looking_for: v("l"), bio: v("b"), interests: sel.length ? sel : ["Coffee"], emoji: "💗", hue: (S.me && S.me.h) || Math.floor(Math.random() * 360) };
-  await q(sb.from("profiles").upsert(row)); await load(); T = "feed"; draw();
+  let url = null;
+  if (PH) {
+    try {
+      const blob = await shrink(PH), path = U.id + "/avatar.jpg";
+      const up = await sb.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+    } catch (e) { return alert("Photo upload failed: " + e.message); }
+  }
+  let gl = (S.me && S.me.gl) || [];
+  if (GH.length) {
+    try {
+      gl = [];
+      for (let k = 0; k < GH.length; k++) {
+        const b = await shrink(GH[k]), pth = U.id + "/g" + (k + 1) + ".jpg";
+        const u2 = await sb.storage.from("avatars").upload(pth, b, { upsert: true, contentType: "image/jpeg" });
+        if (u2.error) throw u2.error;
+        gl.push(sb.storage.from("avatars").getPublicUrl(pth).data.publicUrl + "?v=" + Date.now());
+      }
+    } catch (e) { return alert("Photo upload failed: " + e.message); }
+  }
+  const row = { id: U.id, name: v("n"), age: +v("a"), city: v("c"), gender: v("g"), interested_in: v("w"), looking_for: v("l"), bio: v("b"), interests: sel.length ? sel : ["Coffee"], emoji: "💗", hue: (S.me && S.me.h) || Math.floor(Math.random() * 360), photo_url: url || (S.me && S.me.p) || null, job: v("job"), education: v("edu"), height: +v("ht") || null, children: v("ch"), photos: gl };
+  await q(sb.from("profiles").upsert(row)); PH = null; GH = []; await load(); T = "feed"; draw();
 };
 window.like = async function (id) {
   const p = P.find(x => x.id == id);
@@ -64,7 +105,7 @@ window.like = async function (id) {
   await sync();
   if (S.matches.includes(id)) {
     const t = document.getElementById("toast"); t.style.display = "grid";
-    t.innerHTML = `<div class="card"><div style="font-size:48px">💞</div><h2>It’s a match!</h2><p>You and ${esc(p.n)} liked each other.</p><button class="pri" onclick="document.getElementById('toast').style.display='none';chat=${id};draw()">Say hello</button><br><br><button class="gh" onclick="document.getElementById('toast').style.display='none';draw()">Keep browsing</button></div>`;
+    t.innerHTML = `<div class="card"><div style="font-size:48px">💞</div><h2>It’s a match!</h2><p>You and ${p.n} liked each other.</p><button class="pri" onclick="document.getElementById('toast').style.display='none';chat=${id};draw()">Say hello</button><br><br><button class="gh" onclick="document.getElementById('toast').style.display='none';draw()">Keep browsing</button></div>`;
   }
   draw();
 };
@@ -84,74 +125,175 @@ window.delAcc = async function () {
 setInterval(async () => {
   if (!U || !S.me || document.hidden) return;
   const k = JSON.stringify([S.matches, S.chats]); await sync();
-  if (k != JSON.stringify([S.matches, S.chats]) && (chat || T == "matches")) draw();
+  if (k != JSON.stringify([S.matches, S.chats]) ) softDraw();
 }, 6000);
+// ---- Photos, report/block, unread, instant chat ----
+const shrink = f => new Promise((res, rej) => {
+  const i = new Image();
+  i.onload = () => { const k = Math.min(1, 640 / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = i.width * k; c.height = i.height * k; c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error("Image failed")), "image/jpeg", 0.82); };
+  i.onerror = () => rej(new Error("That file is not an image"));
+  i.src = URL.createObjectURL(f);
+});
+function recount() { S.unr = Object.values(S.un || {}).reduce((x, y) => x + y, 0); document.title = (S.unr ? "(" + S.unr + ") " : "") + "Lovestory"; }
+function softDraw() {
+  recount();
+  if (chat) { const i = document.getElementById("ms"), v = i ? i.value : ""; draw(); const j = document.getElementById("ms"); if (j) { j.value = v; j.focus(); } scrollTo(0, document.body.scrollHeight); }
+  else if (T == "matches") draw(); else nav();
+}
+async function markRead() {
+  const p = P.find(x => x.id == chat); if (!p) return;
+  S.un[chat] = 0; recount(); nav();
+  await sb.from("messages").update({ read_at: new Date().toISOString() }).eq("to_id", U.id).eq("from_id", p.uid).is("read_at", null);
+}
+window.reportUser = async id => {
+  const p = P.find(x => x.id == id); if (!p) return;
+  const r = prompt("Why are you reporting " + p.n + "? (fake profile, harassment, inappropriate photo, spam, other)");
+  if (!r || !r.trim()) return;
+  const { error } = await sb.from("reports").insert({ reporter_id: U.id, reported_id: p.uid, reason: r.trim().slice(0, 300) });
+  if (error) return alert(error.message);
+  alert("Thank you. We will review your report.");
+  if (confirm("Also block " + p.n + "?")) blockUser(id, true);
+};
+window.blockUser = async (id, skip) => {
+  const p = P.find(x => x.id == id); if (!p) return;
+  if (!skip && !confirm("Block " + p.n + "? You will no longer see each other.")) return;
+  const { error } = await sb.from("blocks").insert({ blocker_id: U.id, blocked_id: p.uid });
+  if (error) return alert(error.message);
+  if (peer && peer.uid == p.uid) hangup();
+  chat = null; await sync(); draw();
+};
+
+// ---- Admin ----
+function adminV() { loadAdmin(); return `<div class="card" id="adm">Loading admin…</div>`; }
+async function loadAdmin() {
+  const [rp, pr] = await Promise.all([
+    q(sb.from("reports").select("*").order("created_at", { ascending: false }).limit(50)),
+    q(sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(200))]);
+  const el = document.getElementById("adm"); if (!el) return;
+  const by = {}; pr.forEach(r => by[r.id] = r);
+  const nm = id => by[id] ? esc(by[id].name) + ", " + by[id].age : "(deleted)";
+  const f = (window.AQ || "").toLowerCase();
+  const users = pr.filter(r => !f || (r.name + " " + (r.city || "")).toLowerCase().includes(f));
+  el.innerHTML = `<h2>🛡️ Admin</h2><p class="mu">${pr.length} profiles · ${rp.length} open reports</p>
+<h3>🚩 Reports</h3>${rp.length ? rp.map(r => `<div class="card" style="margin:8px 0"><b>${nm(r.reported_id)}</b> reported by ${nm(r.reporter_id)}<div class="mu">${new Date(r.created_at).toLocaleString()}</div><p>${esc(r.reason || "")}</p>${r.reported_id ? `<button class="gh" onclick="admBan('${r.reported_id}')">Delete profile and ban</button> ` : ""}<button class="gh" onclick="admDismiss(${r.id})">Dismiss</button></div>`).join("") : `<p class="mu">No reports 🎉</p>`}
+<h3>👥 Members</h3><input placeholder="Search name or city" value="${esc(window.AQ || "")}" onchange="AQ=this.value;loadAdmin()">
+${users.slice(0, 50).map(r => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd)"><div style="flex:1"><b>${esc(r.name)}, ${r.age}</b> <span class="mu">${esc(r.city || "")} · ${new Date(r.created_at).toLocaleDateString()}</span></div><button class="gh" onclick="admBan('${r.id}')">Remove</button></div>`).join("")}`;
+}
+window.loadAdmin = loadAdmin;
+window.admBan = async uid => {
+  if (!confirm("Delete this profile and ban the account from creating a new one?")) return;
+  await q(sb.from("bans").upsert({ user_id: uid })); await q(sb.from("profiles").delete().eq("id", uid)); loadAdmin();
+};
+window.admDismiss = async id => { await q(sb.from("reports").delete().eq("id", id)); loadAdmin(); };
+
 // ---- Video calls: WebRTC peer-to-peer, signalling over Supabase Realtime broadcast ----
-const ICE = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }, ...(C.ICE_SERVERS || [])];
-const outCh = {}; let rx = null, pc = null, stream = null, peer = null, pend = [], offer = null;
-const sendTo = (uid, msg) => { (outCh[uid] = outCh[uid] || new Promise(r => { const ch = sb.channel("calls:" + uid); ch.subscribe(s => { if (s == "SUBSCRIBED") r(ch); }); })).then(ch => ch.send({ type: "broadcast", event: "signal", payload: { ...msg, from: U.id } })); };
+const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+const OPEN_RELAY = ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turns:openrelay.metered.ca:443?transport=tcp"].map(u => ({ urls: u, username: "openrelayproject", credential: "openrelayproject" }));
+let turnCache = null;
+async function iceServers() {
+  if (turnCache) return turnCache;
+  let t = [];
+  if (C.TURN_URL) { try { const r = await fetch(C.TURN_URL); if (r.ok) t = await r.json(); } catch (e) {} }
+  if (!t.length) t = OPEN_RELAY;
+  return (turnCache = [...STUN, ...t, ...(C.ICE_SERVERS || [])]);
+}
+const un = s => { const t = document.createElement("textarea"); t.innerHTML = s; return t.value; };
+const NETFAIL = "Could not connect. The network may block direct calls: a TURN server is needed (see README).";
+const outCh = {}; let mc = null, rx = null, pc = null, stream = null, peer = null, pend = [], early = {}, offer = null, timer = null;
+const sendTo = (uid, msg) => {
+  if (!outCh[uid]) outCh[uid] = new Promise((res, rej) => {
+    const ch = sb.channel("calls:" + uid);
+    ch.subscribe(s => { if (s == "SUBSCRIBED") res(ch); else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(s)) { delete outCh[uid]; rej(new Error("Realtime connection failed (" + s + "). Check Realtime settings in Supabase.")); } });
+  });
+  return outCh[uid].then(ch => ch.send({ type: "broadcast", event: "signal", payload: { ...msg, from: U.id } }));
+};
+const sendQ = (u, m) => sendTo(u, m).catch(() => {});
+const friendly = e => e.name == "NotAllowedError" ? "camera or microphone is blocked. Allow it in the browser address bar." : e.name == "NotFoundError" ? "no camera or microphone found." : e.message;
 const el = document.createElement("div"); el.id = "call";
 el.style.cssText = "display:none;position:fixed;inset:0;z-index:20;background:#12070c;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px";
-el.innerHTML = `<div id="cmsg" style="font-size:18px;font-weight:700;text-align:center"></div><div style="position:relative;width:100%;max-width:720px"><video id="rv" autoplay playsinline style="width:100%;border-radius:16px;background:#2a1620;aspect-ratio:4/3;object-fit:cover"></video><video id="lv" autoplay playsinline muted style="position:absolute;right:10px;bottom:10px;width:28%;border-radius:12px;border:2px solid #fff;background:#000;transform:scaleX(-1)"></video></div><div id="cbt" style="display:flex;gap:14px"></div>`;
+el.innerHTML = `<div id="cmsg" style="font-size:18px;font-weight:700;text-align:center"></div><div style="position:relative;width:100%;max-width:720px"><video id="rv" autoplay playsinline onclick="this.play()" style="width:100%;border-radius:16px;background:#2a1620;aspect-ratio:4/3;object-fit:cover"></video><video id="lv" autoplay playsinline muted style="position:absolute;right:10px;bottom:10px;width:28%;border-radius:12px;border:2px solid #fff;background:#000;transform:scaleX(-1)"></video></div><div id="cbt" style="display:flex;gap:14px"></div>`;
 document.body.appendChild(el);
 const show = (msg, btns) => { el.style.display = "flex"; document.getElementById("cmsg").textContent = msg; document.getElementById("cbt").innerHTML = btns; };
 const B = (f, ic, st) => `<button class="round" style="${st || ""}" onclick="${f}()">${ic}</button>`;
 const RED = "background:#e53935;color:#fff;border:0", GREEN = "background:#2fbf71;color:#fff;border:0";
-const inCall = B("toggleMic", "🎤") + B("toggleCam", "📷") + B("hangup", "📞", RED);
-function mkPC() {
-  pc = new RTCPeerConnection({ iceServers: ICE });
-  pc.onicecandidate = e => e.candidate && sendTo(peer.uid, { type: "ice", c: e.candidate });
-  pc.ontrack = e => { document.getElementById("rv").srcObject = e.streams[0]; };
+const inCall = `<button class="round" onclick="toggleMic(this)">🎤</button><button class="round" onclick="toggleCam(this)">📷</button>` + B("hangup", "📞", RED);
+function arm() { clearTimeout(timer); const mine = pc; timer = setTimeout(() => { if (pc === mine && mine.connectionState != "connected") end(NETFAIL); }, 30000); }
+async function mkPC() {
+  pc = new RTCPeerConnection({ iceServers: await iceServers() });
+  const mine = pc;
+  pc.onicecandidate = e => { if (e.candidate && peer) sendQ(peer.uid, { type: "ice", c: e.candidate.toJSON() }); };
+  pc.ontrack = e => { const v = document.getElementById("rv"); v.srcObject = e.streams[0]; v.play().catch(() => {}); };
   pc.onconnectionstatechange = () => {
-    if (!pc) return;
-    if (pc.connectionState == "connected") document.getElementById("cmsg").textContent = "Connected with " + peer.n + " 💗";
-    if (pc.connectionState == "failed") end("Connection failed. Ask your admin to add a TURN server (see README).");
+    if (pc !== mine) return;
+    const s = pc.connectionState;
+    if (s == "connected") { clearTimeout(timer); document.getElementById("cmsg").textContent = "Connected with " + un(peer.n) + " 💗"; }
+    else if (s == "failed") end(NETFAIL);
+    else if (s == "disconnected") document.getElementById("cmsg").textContent = "Connection unstable…";
   };
 }
 async function media() {
-  stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+  if (!navigator.mediaDevices) throw new Error("Camera needs a secure (https) page.");
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); }
+  catch (e) { if (e.name == "NotAllowedError" || e.name == "SecurityError") throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   document.getElementById("lv").srcObject = stream;
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  if (!stream.getVideoTracks().length) pc.addTransceiver("video", { direction: "recvonly" });
 }
 function end(msg) {
-  if (pc) { pc.close(); pc = null; }
+  clearTimeout(timer);
+  if (pc) { pc.onconnectionstatechange = null; pc.close(); pc = null; }
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  pend = []; offer = null; peer = null;
+  pend = []; early = {}; offer = null; peer = null;
   document.getElementById("rv").srcObject = null; document.getElementById("lv").srcObject = null;
-  if (msg && el.style.display == "flex") { show(msg, ""); setTimeout(() => { if (!pc) el.style.display = "none"; }, 2500); } else el.style.display = "none";
+  if (msg && el.style.display == "flex") { show(msg, ""); setTimeout(() => { if (!pc && !offer) el.style.display = "none"; }, 3500); } else el.style.display = "none";
 }
 window.startCall = async () => {
   const p = P.find(x => x.id == chat); if (!p || pc) return;
-  peer = p; show("Calling " + p.n + "… 💗", B("hangup", "📞", RED));
-  try { mkPC(); await media(); const o = await pc.createOffer(); await pc.setLocalDescription(o); sendTo(p.uid, { type: "offer", sdp: o, name: S.me.n }); }
-  catch (e) { end("Could not start the call: " + (e.name == "NotAllowedError" ? "camera or microphone is blocked" : e.message)); }
+  peer = p; show("Calling " + un(p.n) + "… 💗", B("hangup", "📞", RED));
+  try {
+    await mkPC(); await media();
+    const o = await pc.createOffer(); await pc.setLocalDescription(o);
+    await sendTo(p.uid, { type: "offer", sdp: { type: o.type, sdp: o.sdp }, name: S.me.n });
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (pc && pc.connectionState != "connected" && pc.signalingState == "have-local-offer") { sendQ(p.uid, { type: "bye" }); end("No answer"); } }, 45000);
+  } catch (e) { end("Could not start the call: " + friendly(e)); }
 };
 window.acceptCall = async () => {
+  const from = peer && peer.uid; clearTimeout(timer);
   try {
-    mkPC(); await media(); await pc.setRemoteDescription(offer);
-    for (const c of pend) await pc.addIceCandidate(c); pend = [];
+    show("Connecting…", inCall); await mkPC(); await media();
+    await pc.setRemoteDescription(offer);
+    for (const c of pend) await pc.addIceCandidate(c).catch(() => {}); pend = [];
     const a = await pc.createAnswer(); await pc.setLocalDescription(a);
-    sendTo(peer.uid, { type: "answer", sdp: a }); show("Connecting…", inCall);
-  } catch (e) { if (peer) sendTo(peer.uid, { type: "bye" }); end("Could not join: " + e.message); }
+    await sendTo(from, { type: "answer", sdp: { type: a.type, sdp: a.sdp } });
+    arm();
+  } catch (e) { if (from) sendQ(from, { type: "bye" }); end("Could not join: " + friendly(e)); }
 };
-window.hangup = () => { if (peer) sendTo(peer.uid, { type: "bye" }); end(); };
-window.toggleMic = () => stream && stream.getAudioTracks().forEach(t => t.enabled = !t.enabled);
-window.toggleCam = () => stream && stream.getVideoTracks().forEach(t => t.enabled = !t.enabled);
+window.hangup = () => { if (peer) sendQ(peer.uid, { type: "bye" }); end(); };
+window.toggleMic = b => { if (!stream) return; const on = stream.getAudioTracks().some(t => t.enabled); stream.getAudioTracks().forEach(t => t.enabled = !on); b.textContent = on ? "🔇" : "🎤"; };
+window.toggleCam = b => { if (!stream) return; const on = stream.getVideoTracks().some(t => t.enabled); stream.getVideoTracks().forEach(t => t.enabled = !on); b.textContent = on ? "🚫" : "📷"; };
 async function onSignal(m) {
-  const p = P.find(x => x.uid == m.from);
-  if (!p || !S.matches.includes(p.id)) return; // only matched people can ring you
+  let p = P.find(x => x.uid == m.from);
+  if (!p || !S.matches.includes(p.id)) { await sync(); p = P.find(x => x.uid == m.from); if (!p || !S.matches.includes(p.id)) return; } // only matched people can ring you
   if (m.type == "offer") {
-    if (pc || offer) { sendTo(m.from, { type: "bye" }); return; }
-    peer = p; offer = m.sdp;
-    show(p.n + " is calling you 💗", B("acceptCall", "📹", GREEN) + B("hangup", "📞", RED));
+    if (pc || offer) { sendQ(m.from, { type: "bye" }); return; }
+    peer = p; offer = m.sdp; pend = early[m.from] || []; early = {};
+    show(un(p.n) + " is calling you 💗", B("acceptCall", "📹", GREEN) + B("hangup", "📞", RED));
+    clearTimeout(timer); timer = setTimeout(() => { if (!pc && offer) end("Missed call"); }, 45000);
   } else if (m.type == "answer" && pc && peer && peer.uid == m.from) {
-    await pc.setRemoteDescription(m.sdp); for (const c of pend) await pc.addIceCandidate(c); pend = [];
-    show("Connecting…", inCall);
-  } else if (m.type == "ice" && peer && peer.uid == m.from) {
-    if (pc && pc.remoteDescription) pc.addIceCandidate(m.c).catch(() => {}); else pend.push(m.c);
+    await pc.setRemoteDescription(m.sdp); for (const c of pend) await pc.addIceCandidate(c).catch(() => {}); pend = [];
+    show("Connecting…", inCall); arm();
+  } else if (m.type == "ice") {
+    if (peer && peer.uid == m.from && pc && pc.remoteDescription) pc.addIceCandidate(m.c).catch(() => {});
+    else if (peer && peer.uid == m.from) pend.push(m.c);
+    else (early[m.from] = early[m.from] || []).push(m.c);
   } else if (m.type == "bye" && peer && peer.uid == m.from) end("Call ended");
 }
-function listen() { if (rx || !U) return; rx = sb.channel("calls:" + U.id).on("broadcast", { event: "signal" }, ({ payload }) => onSignal(payload)).subscribe(); }
+function listen() {
+  if (!U) return;
+  if (!rx) rx = sb.channel("calls:" + U.id).on("broadcast", { event: "signal" }, ({ payload }) => onSignal(payload)).subscribe();
+  if (!mc) mc = sb.channel("msgs:" + U.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async () => { await sync(); softDraw(); }).subscribe();
+}
 
 await boot();
 })();
