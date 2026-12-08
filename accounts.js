@@ -7,7 +7,7 @@ if (typeof GH === "undefined" || typeof fbar === "undefined") {
   return;
 }
 const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
-let U = null;
+let U = null; const imgCache = {};
 const nid = u => parseInt(u.slice(0, 8), 16);
 const q = async p => { const { data, error } = await p; if (error) { note(error.message); return []; } return data || []; };
 
@@ -26,10 +26,12 @@ async function sync() {
   const have = id => P.some(x => x.id == id);
   const mine = lk.filter(l => l.from_id == U.id).map(l => l.to_id), theirs = lk.filter(l => l.to_id == U.id).map(l => l.from_id);
   S.liked = mine.map(nid); S.matches = mine.filter(u => theirs.includes(u)).map(nid).filter(have);
+  const need = ms.filter(m => m.image_path && !imgCache[m.image_path]).map(m => m.image_path);
+  if (need.length) { const r = await sb.storage.from("chat").createSignedUrls(need, 3600); (r.data || []).forEach(x => { if (x.signedUrl) imgCache[x.path] = x.signedUrl; }); }
   S.chats = {}; S.un = {};
   ms.forEach(m => {
     const mineMsg = m.from_id == U.id, k = nid(mineMsg ? m.to_id : m.from_id); if (!have(k)) return;
-    (S.chats[k] = S.chats[k] || []).push({ f: mineMsg ? 0 : 1, t: m.body });
+    (S.chats[k] = S.chats[k] || []).push({ f: mineMsg ? 0 : 1, t: m.body, img: m.image_path ? imgCache[m.image_path] : null });
     if (!mineMsg && !m.read_at) S.un[k] = (S.un[k] || 0) + 1;
   });
   S.posts = ps.filter(r => r.author_id == U.id || pr.some(x => x.id == r.author_id)).map(r => ({ id: r.id + 1000, by: r.author_name, e: "💗", t: r.body, l: 0, ld: 0 }));
@@ -141,9 +143,9 @@ setInterval(async () => {
   if (k != JSON.stringify([S.matches, S.chats]) ) softDraw();
 }, 6000);
 // ---- Photos, report/block, unread, instant chat ----
-const shrink = f => new Promise((res, rej) => {
+const shrink = (f, max = 640) => new Promise((res, rej) => {
   const i = new Image();
-  i.onload = () => { const k = Math.min(1, 640 / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = i.width * k; c.height = i.height * k; c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error("Image failed")), "image/jpeg", 0.82); };
+  i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = i.width * k; c.height = i.height * k; c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error("Image failed")), "image/jpeg", 0.82); };
   i.onerror = () => rej(new Error("That file is not an image"));
   i.src = URL.createObjectURL(f);
 });
@@ -174,6 +176,20 @@ window.blockUser = async (id, skip) => {
   if (error) return note(error.message);
   if (peer && peer.uid == p.uid) hangup();
   chat = null; await sync(); draw();
+};
+
+window.sendImg = async f => {
+  if (!f || !chat) return;
+  const p = P.find(x => x.id == chat); if (!p) return;
+  try {
+    note("Sending photo…", 1);
+    const blob = await shrink(f, 1280), path = U.id + "/" + p.uid + "/" + Date.now() + ".jpg";
+    const up = await sb.storage.from("chat").upload(path, blob, { contentType: "image/jpeg" });
+    if (up.error) throw up.error;
+    const ins = await sb.from("messages").insert({ from_id: U.id, to_id: p.uid, body: "📷 Photo", image_path: path });
+    if (ins.error) throw ins.error;
+    await sync(); softDraw();
+  } catch (e) { note("Could not send photo: " + (e.message || e)); }
 };
 
 // ---- Admin ----
