@@ -2,10 +2,14 @@
 (async () => {
 const C = window.LOVESTORY || {};
 if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY || !window.supabase) return;
+if (typeof GH === "undefined" || typeof fbar === "undefined") {
+  document.getElementById("m").innerHTML = `<div class="card"><h2>Page files are out of sync</h2><p>index.html is older than accounts.js. In GitHub, upload index.html again from the latest zip (Add file, Upload files, Commit changes), wait a minute, then reload with Ctrl+Shift+R.</p></div>`;
+  return;
+}
 const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
 let U = null;
 const nid = u => parseInt(u.slice(0, 8), 16);
-const q = async p => { const { data, error } = await p; if (error) { alert(error.message); return []; } return data || []; };
+const q = async p => { const { data, error } = await p; if (error) { note(error.message); return []; } return data || []; };
 
 async function sync() {
   const [pr, lk, ms, ps] = await Promise.all([
@@ -57,8 +61,8 @@ const authV = () => `
 window.auth = async () => {
   const e = document.getElementById("em").value.trim(), p = document.getElementById("pw").value;
   const r = S.up ? await sb.auth.signUp({ email: e, password: p }) : await sb.auth.signInWithPassword({ email: e, password: p });
-  if (r.error) return alert(r.error.message);
-  if (S.up && !r.data.session) return alert("Check your email to confirm your account, then log in.");
+  if (r.error) return note(r.error.message);
+  if (S.up && !r.data.session) return note("Check your email to confirm your account, then log in.");
   await boot();
 };
 window.out = async () => { if (rx) { sb.removeChannel(rx); rx = null; } if (mc) { sb.removeChannel(mc); mc = null; } end(); await sb.auth.signOut(); U = null; S.me = null; P.length = 0; draw(); };
@@ -71,33 +75,41 @@ window.draw = function () {
 const _nav = window.nav;
 window.nav = function () { _nav(); if (U) document.getElementById("tm").innerHTML += ` <button class="gh" onclick="out()">Log out</button>`; };
 window.go = async function () {
-  const v = k => document.getElementById(k).value.trim();
-  if (!v("n")) return alert("Please enter your name.");
-  if (+v("a") < 18) return alert("You must be 18 or older.");
-  if (!document.getElementById("ok").checked) return alert("Please confirm the checkbox.");
-  let url = null;
-  if (PH) {
-    try {
+  const btn = document.querySelector("button.pri[onclick='go()']");
+  try {
+    const v = k => { const e = document.getElementById(k); return e ? e.value.trim() : ""; };
+    if (!v("n")) return note("Please enter your name.");
+    if (+v("a") < 18) return note("You must be 18 or older.");
+    const ok = document.getElementById("ok"); if (!ok || !ok.checked) return note("Please tick the box confirming you are 18 or older.");
+    if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+    let url = null;
+    if (PH) {
       const blob = await shrink(PH), path = U.id + "/avatar.jpg";
       const up = await sb.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
-      if (up.error) throw up.error;
+      if (up.error) throw new Error("Photo upload failed: " + up.error.message);
       url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
-    } catch (e) { return alert("Photo upload failed: " + e.message); }
-  }
-  let gl = (S.me && S.me.gl) || [];
-  if (GH.length) {
-    try {
+    }
+    let gl = (S.me && S.me.gl) || [];
+    if (GH.length) {
       gl = [];
       for (let k = 0; k < GH.length; k++) {
         const b = await shrink(GH[k]), pth = U.id + "/g" + (k + 1) + ".jpg";
         const u2 = await sb.storage.from("avatars").upload(pth, b, { upsert: true, contentType: "image/jpeg" });
-        if (u2.error) throw u2.error;
+        if (u2.error) throw new Error("Photo upload failed: " + u2.error.message);
         gl.push(sb.storage.from("avatars").getPublicUrl(pth).data.publicUrl + "?v=" + Date.now());
       }
-    } catch (e) { return alert("Photo upload failed: " + e.message); }
-  }
-  const row = { id: U.id, name: v("n"), age: +v("a"), city: v("c"), gender: v("g"), interested_in: v("w"), looking_for: v("l"), bio: v("b"), interests: sel.length ? sel : ["Coffee"], emoji: "💗", hue: (S.me && S.me.h) || Math.floor(Math.random() * 360), photo_url: url || (S.me && S.me.p) || null, job: v("job"), education: v("edu"), height: +v("ht") || null, children: v("ch"), photos: gl };
-  await q(sb.from("profiles").upsert(row)); PH = null; GH = []; await load(); T = "feed"; draw();
+    }
+    const row = { id: U.id, name: v("n"), age: +v("a"), city: v("c"), gender: v("g"), interested_in: v("w"), looking_for: v("l"), bio: v("b"), interests: sel.length ? sel : ["Coffee"], emoji: "💗", hue: (S.me && S.me.h) || Math.floor(Math.random() * 360), photo_url: url || (S.me && S.me.p) || null, job: v("job"), education: v("edu"), height: +v("ht") || null, children: v("ch"), photos: gl };
+    let res = await sb.from("profiles").upsert(row);
+    if (res.error && /column|schema cache/i.test(res.error.message)) {
+      const base = { ...row }; ["job", "education", "height", "children", "photos", "photo_url"].forEach(k => delete base[k]);
+      res = await sb.from("profiles").upsert(base);
+      if (!res.error) note("Saved, but some profile fields were skipped because the database is missing columns. Run the latest SQL update in Supabase to enable them.");
+    }
+    if (res.error) throw res.error;
+    PH = null; GH = []; await load(); T = "feed"; draw();
+  } catch (e) { note("Could not save your profile: " + (e.message || e)); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = "Join Lovestory"; } }
 };
 window.like = async function (id) {
   const p = P.find(x => x.id == id);
@@ -150,15 +162,15 @@ window.reportUser = async id => {
   const r = prompt("Why are you reporting " + p.n + "? (fake profile, harassment, inappropriate photo, spam, other)");
   if (!r || !r.trim()) return;
   const { error } = await sb.from("reports").insert({ reporter_id: U.id, reported_id: p.uid, reason: r.trim().slice(0, 300) });
-  if (error) return alert(error.message);
-  alert("Thank you. We will review your report.");
+  if (error) return note(error.message);
+  note("Thank you. We will review your report.");
   if (confirm("Also block " + p.n + "?")) blockUser(id, true);
 };
 window.blockUser = async (id, skip) => {
   const p = P.find(x => x.id == id); if (!p) return;
   if (!skip && !confirm("Block " + p.n + "? You will no longer see each other.")) return;
   const { error } = await sb.from("blocks").insert({ blocker_id: U.id, blocked_id: p.uid });
-  if (error) return alert(error.message);
+  if (error) return note(error.message);
   if (peer && peer.uid == p.uid) hangup();
   chat = null; await sync(); draw();
 };
