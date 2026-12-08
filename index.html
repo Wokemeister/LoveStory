@@ -44,10 +44,10 @@ label{font-size:13px;color:var(--mu);font-weight:600}
 #toast .card{text-align:center;max-width:340px}
 h2{margin:4px 0 10px}.bdg{background:var(--ac);color:#fff;border-radius:99px;padding:0 7px;font-size:11px;margin-left:6px}
 </style></head><body>
-<div id="top"><span class="logo">💗 lovestory<small style="font-size:10px;font-weight:500;color:var(--mu);margin-left:4px;letter-spacing:0">v8</small></span><div class="sr" style="cursor:pointer" onclick="if(S.me){T='discover';chat=null;draw();setTimeout(()=>{const e=document.getElementById('fq');e&&e.focus()},60)}">🔍 Search for love…</div><div class="me" id="tm"></div></div>
+<div id="top"><span class="logo">💗 lovestory<small style="font-size:10px;font-weight:500;color:var(--mu);margin-left:4px;letter-spacing:0">v9</small></span><div class="sr" style="cursor:pointer" onclick="if(S.me){T='discover';chat=null;draw();setTimeout(()=>{const e=document.getElementById('fq');e&&e.focus()},60)}">🔍 Search for love…</div><div class="me" id="tm"></div></div>
 <div id="nav"></div><div class="hearts" id="hh"></div>
-<div id="wrap"><aside class="side" id="l"></aside><main id="m"></main><aside id="r"></aside></div><div id="toast"></div>
-<script src="config.js?v=8"></script>
+<div id="wrap"><aside class="side" id="sideL"></aside><main id="m"></main><aside id="sideR"></aside></div><div id="toast"></div>
+<script src="config.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const P=[
@@ -92,7 +92,7 @@ return`<div class="card" style="padding:10px"><input id="fq" placeholder="🔍 S
 function nav(){const t=[["feed","🏠","Home"],["discover","💘","Find love"],["matches","💬","Matches"],["me","👤","Profile"],...(S.adm?[["admin","🛡️","Admin"]]:[])];
 document.getElementById("nav").innerHTML=S.me?t.map(x=>`<button class="${T==x[0]&&!chat?"on":""}" onclick="T='${x[0]}';chat=null;draw()"><span>${x[1]}</span>${x[2]}${x[0]=="matches"&&S.unr?" <b class=\"bdg\">"+S.unr+"</b>":""}</button>`).join(""):"";
 document.getElementById("tm").innerHTML=S.me?`<span class="av s" style="width:34px;height:34px;font-size:18px;background:linear-gradient(135deg,var(--ac),var(--ac2))">😊</span>${esc(S.me.n)}`:"";sides()}
-function sides(){const l=document.getElementById("l"),r=document.getElementById("r");if(!S.me){l.innerHTML=r.innerHTML="";return}
+function sides(){const l=document.getElementById("sideL"),r=document.getElementById("sideR");if(!S.me){l.innerHTML=r.innerHTML="";return}
 const L=[["feed","🏠","Home"],["discover","💘","Find love"],["matches","💬","Matches"],["me","👤","My profile"]];
 l.innerHTML=L.map(x=>`<a onclick="T='${x[0]}';chat=null;draw()"><span style="font-size:22px">${x[1]}</span>${x[2]}</a>`).join("")+`<p class="mu">💗 Lovestory · only for people looking for love</p>`;
 r.innerHTML=`<div class="card"><b>💞 Your matches</b>`+(S.matches.length?S.matches.map(id=>{const p=P.find(x=>x.id==id);return`<a class="row" style="padding:8px 0;cursor:pointer" onclick="T='matches';chat=${id};draw()">${av(p,1)}<b>${p.n}</b><span style="margin-left:auto;color:#2fbf71">●</span></a>`}).join(""):`<p class="mu">No matches yet. Like someone on Find love 💘</p>`)+`</div><div class="card"><b>💡 Love tip</b><p class="mu">Ask one real question in your first message. Curiosity is the most attractive thing there is. 💕</p></div>`}
@@ -160,4 +160,4 @@ function draw2(){document.getElementById("m").innerHTML=join();nav()}
 const hh=document.getElementById("hh");for(let k=0;k<18;k++){const i=document.createElement("i");i.textContent=["💗","💖","💕","❤️"][k%4];i.style.cssText=`left:${k*5.7%100}%;font-size:${16+k*5%26}px;animation-duration:${14+k*3%14}s;animation-delay:-${k*2.3%14}s`;hh.appendChild(i)}
 draw();
 </script>
-<script src="accounts.js?v=8"></script></body></html>
+<script src="accounts.js?v=9"></script></body></html>
