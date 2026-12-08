@@ -105,7 +105,7 @@ window.go = async function () {
       if (!res.error) note("Saved, but some profile fields were skipped because the database is missing columns. Run the latest SQL update in Supabase to enable them.");
     }
     if (res.error) throw res.error;
-    const links = {}; Object.keys(SOC).forEach(k => { const h = v("so_" + k).replace(/^@/, ""); if (/^[\w.\-]{1,40}$/.test(h)) links[k] = h; });
+    const links = {}; Object.keys(SOC).forEach(k => { let h = v("so_" + k).replace(/^@/, ""); if (k == "whatsapp") h = h.replace(/\D/g, ""); if (okH(k, h)) links[k] = h; });
     const sr = await sb.from("socials").upsert({ user_id: U.id, links, public: v("sv") == "all" });
     if (sr.error) note("Profile saved, but social links were not saved. Run the social media SQL in Supabase. (" + sr.error.message + ")");
     PH = null; GH = []; await load(); T = "feed"; draw();
@@ -282,6 +282,16 @@ window.acceptCall = async () => {
   } catch (e) { if (from) sendQ(from, { type: "bye" }); end("Could not join: " + friendly(e)); }
 };
 window.hangup = () => { if (peer) sendQ(peer.uid, { type: "bye" }); end(); };
+window.testCam = async () => {
+  if (pc || offer) return;
+  try {
+    if (!navigator.mediaDevices) throw new Error("Camera needs a secure (https) page.");
+    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    const v = document.getElementById("rv"); v.srcObject = stream; v.muted = true; v.style.transform = "scaleX(-1)"; v.play().catch(() => {});
+    show("Camera test: this is what others will see", B("endTest", "phone", RED));
+  } catch (e) { end(); note("Camera test failed: " + friendly(e)); }
+};
+window.endTest = () => { const v = document.getElementById("rv"); v.muted = false; v.style.transform = ""; end(); };
 window.toggleMic = b => { if (!stream) return; const on = stream.getAudioTracks().some(t => t.enabled); stream.getAudioTracks().forEach(t => t.enabled = !on); b.classList.toggle("off", on); };
 window.toggleCam = b => { if (!stream) return; const on = stream.getVideoTracks().some(t => t.enabled); stream.getVideoTracks().forEach(t => t.enabled = !on); b.classList.toggle("off", on); };
 async function onSignal(m) {
