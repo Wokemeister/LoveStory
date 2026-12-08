@@ -42,18 +42,12 @@ async function load() {
 async function boot() { const { data } = await sb.auth.getSession(); U = data.session ? data.session.user : null; await load(); listen(); }
 
 const authV = () => `
-<div style="text-align:center;padding:30px 14px 12px;border-radius:16px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;margin-bottom:12px">
-<div style="font-size:56px">💗</div><h1 style="margin:4px 0;font-size:38px;letter-spacing:-1px">lovestory</h1>
-<p style="font-size:18px;margin:6px 0 18px">Meet people who are really looking for love.</p>
-<button class="pri" style="background:#fff;color:var(--ac)" onclick="S.up=true;draw();document.getElementById('em').focus()">Create free account</button>
-<button class="gh" style="margin-left:8px;background:none;color:#fff;border-color:#fff" onclick="S.up=false;draw();document.getElementById('em').focus()">Log in</button>
-<p style="font-size:12px;opacity:.9;margin:16px 0 4px">18+ only · free to join · private chat and video calls</p></div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
-<div class="card"><div style="font-size:30px">📝</div><b>1. Create your profile</b><p class="mu">Add a photo, your interests and what kind of love you are looking for.</p></div>
-<div class="card"><div style="font-size:30px">💘</div><b>2. Find your match</b><p class="mu">Like people you click with. When you both like each other, it is a match.</p></div>
-<div class="card"><div style="font-size:30px">📹</div><b>3. Chat and video call</b><p class="mu">Talk privately in chat, or meet face to face on a video call.</p></div></div>
-<div class="card"><b>🛡️ Safe by design</b><p class="mu" style="margin-bottom:0">Everyone is 18+. Only people you have matched with can message or call you. You can report or block anyone with one tap.</p></div>
-<div class="card"><h2>${S.up ? "Create your account" : "Log in"} 💗</h2>
+<div class="hero"><span class="logo2">${ic("heart", 16)} lovestory</span><h1>Dating for people who mean it.</h1><p>No endless swiping. Real profiles, real conversations and video dates, only for people looking for love.</p>
+<button class="hbtn" onclick="S.up=true;draw();document.getElementById('em').focus()">Create free account</button><button class="hbtn o" onclick="S.up=false;draw();document.getElementById('em').focus()">Log in</button>
+<div style="font-size:12px;opacity:.8;margin-top:18px">18+ only · Free to join · Private chat and video calls</div></div>
+<div class="feat"><div class="card"><div class="ico">${ic("user", 22)}</div><b>Build your profile</b><p class="mu" style="margin-bottom:0">Photos, interests and what you are looking for.</p></div><div class="card"><div class="ico">${ic("heart", 22)}</div><b>Find your match</b><p class="mu" style="margin-bottom:0">Like people you click with. Mutual likes become matches.</p></div><div class="card"><div class="ico">${ic("video", 22)}</div><b>Chat and video date</b><p class="mu" style="margin-bottom:0">Talk privately, then meet face to face.</p></div></div>
+<div class="card"><b>${ic("shield", 16)} Safe by design</b><p class="mu" style="margin-bottom:0">Everyone is 18+. Only people you have matched with can message or call you. Report or block anyone in one tap.</p></div>
+<div class="card"><h2>${S.up ? "Create your account" : "Log in"}</h2>
 <label>Email</label><input id="em" type="email" autocomplete="email"><label>Password (min 8 characters)</label><input id="pw" type="password" autocomplete="${S.up ? "new-password" : "current-password"}">
 <button class="pri" onclick="auth()">${S.up ? "Sign up" : "Log in"}</button>
 <p class="mu">${S.up ? "Already have an account?" : "New here?"} <a onclick="S.up=!S.up;draw()" style="color:var(--ac);cursor:pointer;font-weight:700">${S.up ? "Log in" : "Create an account"}</a></p></div>`;
@@ -222,13 +216,12 @@ const sendTo = (uid, msg) => {
 const sendQ = (u, m) => sendTo(u, m).catch(() => {});
 const friendly = e => e.name == "NotAllowedError" ? "camera or microphone is blocked. Allow it in the browser address bar." : e.name == "NotFoundError" ? "no camera or microphone found." : e.message;
 const el = document.createElement("div"); el.id = "call";
-el.style.cssText = "display:none;position:fixed;inset:0;z-index:20;background:#12070c;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px";
-el.innerHTML = `<div id="cmsg" style="font-size:18px;font-weight:700;text-align:center"></div><div style="position:relative;width:100%;max-width:720px"><video id="rv" autoplay playsinline onclick="this.play()" style="width:100%;border-radius:16px;background:#2a1620;aspect-ratio:4/3;object-fit:cover"></video><video id="lv" autoplay playsinline muted style="position:absolute;right:10px;bottom:10px;width:28%;border-radius:12px;border:2px solid #fff;background:#000;transform:scaleX(-1)"></video></div><div id="cbt" style="display:flex;gap:14px"></div>`;
+el.innerHTML = `<video id="rv" autoplay playsinline onclick="this.play()"></video><video id="lv" autoplay playsinline muted></video><div class="cinfo"><div id="cmsg"></div></div><div id="cbt"></div>`;
 document.body.appendChild(el);
 const show = (msg, btns) => { el.style.display = "flex"; document.getElementById("cmsg").textContent = msg; document.getElementById("cbt").innerHTML = btns; };
-const B = (f, ic, st) => `<button class="round" style="${st || ""}" onclick="${f}()">${ic}</button>`;
-const RED = "background:#e53935;color:#fff;border:0", GREEN = "background:#2fbf71;color:#fff;border:0";
-const inCall = `<button class="round" onclick="toggleMic(this)">🎤</button><button class="round" onclick="toggleCam(this)">📷</button>` + B("hangup", "📞", RED);
+const B = (f, name, cls) => `<button class="cb ${cls || ""}" onclick="${f}()">${ic(name, 26)}</button>`;
+const RED = "red", GREEN = "green";
+const inCall = `<button class="cb" onclick="toggleMic(this)">${ic("mic", 24)}</button><button class="cb" onclick="toggleCam(this)">${ic("video", 24)}</button>` + B("hangup", "phone", RED);
 function arm() { clearTimeout(timer); const mine = pc; timer = setTimeout(() => { if (pc === mine && mine.connectionState != "connected") end(NETFAIL); }, 30000); }
 async function mkPC() {
   pc = new RTCPeerConnection({ iceServers: await iceServers() });
@@ -261,7 +254,7 @@ function end(msg) {
 }
 window.startCall = async () => {
   const p = P.find(x => x.id == chat); if (!p || pc) return;
-  peer = p; show("Calling " + un(p.n) + "… 💗", B("hangup", "📞", RED));
+  peer = p; show("Calling " + un(p.n) + "… 💗", B("hangup", "phone", RED));
   try {
     await mkPC(); await media();
     const o = await pc.createOffer(); await pc.setLocalDescription(o);
@@ -282,15 +275,15 @@ window.acceptCall = async () => {
   } catch (e) { if (from) sendQ(from, { type: "bye" }); end("Could not join: " + friendly(e)); }
 };
 window.hangup = () => { if (peer) sendQ(peer.uid, { type: "bye" }); end(); };
-window.toggleMic = b => { if (!stream) return; const on = stream.getAudioTracks().some(t => t.enabled); stream.getAudioTracks().forEach(t => t.enabled = !on); b.textContent = on ? "🔇" : "🎤"; };
-window.toggleCam = b => { if (!stream) return; const on = stream.getVideoTracks().some(t => t.enabled); stream.getVideoTracks().forEach(t => t.enabled = !on); b.textContent = on ? "🚫" : "📷"; };
+window.toggleMic = b => { if (!stream) return; const on = stream.getAudioTracks().some(t => t.enabled); stream.getAudioTracks().forEach(t => t.enabled = !on); b.classList.toggle("off", on); };
+window.toggleCam = b => { if (!stream) return; const on = stream.getVideoTracks().some(t => t.enabled); stream.getVideoTracks().forEach(t => t.enabled = !on); b.classList.toggle("off", on); };
 async function onSignal(m) {
   let p = P.find(x => x.uid == m.from);
   if (!p || !S.matches.includes(p.id)) { await sync(); p = P.find(x => x.uid == m.from); if (!p || !S.matches.includes(p.id)) return; } // only matched people can ring you
   if (m.type == "offer") {
     if (pc || offer) { sendQ(m.from, { type: "bye" }); return; }
     peer = p; offer = m.sdp; pend = early[m.from] || []; early = {};
-    show(un(p.n) + " is calling you 💗", B("acceptCall", "📹", GREEN) + B("hangup", "📞", RED));
+    show(un(p.n) + " is calling you 💗", B("acceptCall", "video", GREEN) + B("hangup", "phone", RED));
     clearTimeout(timer); timer = setTimeout(() => { if (!pc && offer) end("Missed call"); }, 45000);
   } else if (m.type == "answer" && pc && peer && peer.uid == m.from) {
     await pc.setRemoteDescription(m.sdp); for (const c of pend) await pc.addIceCandidate(c).catch(() => {}); pend = [];
