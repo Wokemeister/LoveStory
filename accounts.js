@@ -12,13 +12,17 @@ const nid = u => parseInt(u.slice(0, 8), 16);
 const q = async p => { const { data, error } = await p; if (error) { note(error.message); return []; } return data || []; };
 
 async function sync() {
-  const [pr, lk, ms, ps] = await Promise.all([
+  const [pr, lk, ms, ps, so] = await Promise.all([
     q(sb.from("profiles").select("*").neq("id", U.id)),
     q(sb.from("likes").select("*")),
     q(sb.from("messages").select("*").order("created_at")),
-    q(sb.from("posts").select("*").order("created_at", { ascending: false }).limit(50))]);
+    q(sb.from("posts").select("*").order("created_at", { ascending: false }).limit(50)),
+    sb.from("socials").select("*").then(r => r.error ? [] : r.data)]);
   P.length = 0;
   pr.forEach(r => P.push({ id: nid(r.id), uid: r.id, n: esc(r.name), a: r.age, c: esc(r.city || ""), g: esc(r.gender || ""), l: esc(r.looking_for || ""), b: esc(r.bio || ""), i: (r.interests || []).map(esc), e: r.emoji || "💗", h: r.hue || 340, p: r.photo_url, job: esc(r.job || ""), edu: esc(r.education || ""), ht: r.height || "", ch: esc(r.children || ""), gl: r.photos || [] }));
+  const sm = {}; so.forEach(r => sm[r.user_id] = r);
+  P.forEach(x => { const r = sm[x.uid]; x.so = r ? r.links : {}; });
+  if (S.me && sm[U.id]) { S.me.so = sm[U.id].links || {}; S.me.sv = sm[U.id].public ? "all" : "matches"; }
   const have = id => P.some(x => x.id == id);
   const mine = lk.filter(l => l.from_id == U.id).map(l => l.to_id), theirs = lk.filter(l => l.to_id == U.id).map(l => l.from_id);
   S.liked = mine.map(nid); S.matches = mine.filter(u => theirs.includes(u)).map(nid).filter(have);
@@ -101,6 +105,9 @@ window.go = async function () {
       if (!res.error) note("Saved, but some profile fields were skipped because the database is missing columns. Run the latest SQL update in Supabase to enable them.");
     }
     if (res.error) throw res.error;
+    const links = {}; Object.keys(SOC).forEach(k => { const h = v("so_" + k).replace(/^@/, ""); if (/^[\w.\-]{1,40}$/.test(h)) links[k] = h; });
+    const sr = await sb.from("socials").upsert({ user_id: U.id, links, public: v("sv") == "all" });
+    if (sr.error) note("Profile saved, but social links were not saved. Run the social media SQL in Supabase. (" + sr.error.message + ")");
     PH = null; GH = []; await load(); T = "feed"; draw();
   } catch (e) { note("Could not save your profile: " + (e.message || e)); }
   finally { if (btn) { btn.disabled = false; btn.textContent = "Join Lovestory"; } }
