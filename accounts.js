@@ -7,7 +7,7 @@ if (typeof GH === "undefined" || typeof fbar === "undefined") {
   return;
 }
 const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
-let U = null; const imgCache = {};
+let U = null, AM = null; const imgCache = {};
 const nid = u => parseInt(u.slice(0, 8), 16);
 const q = async p => { const { data, error } = await p; if (error) { note(error.message); return []; } return data || []; };
 
@@ -45,7 +45,14 @@ async function load() {
   if (S.me) await sync();
   draw();
 }
-async function boot() { const { data } = await sb.auth.getSession(); U = data.session ? data.session.user : null; await load(); listen(); }
+async function boot() {
+  try {
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw error;
+    U = data.session ? data.session.user : null;
+  } catch (e) { U = null; try { await sb.auth.signOut(); } catch (e2) {} }
+  await load(); listen();
+}
 
 const authV = () => `
 <div class="hero"><span class="logo2">${ic("heart", 16)} lovestory</span><h1>Dating for people who mean it.</h1><p>No endless swiping. Real profiles, real conversations and video dates, only for people looking for love.</p>
@@ -54,16 +61,45 @@ const authV = () => `
 <div class="feat"><div class="card"><div class="ico">${ic("user", 22)}</div><b>Build your profile</b><p class="mu" style="margin-bottom:0">Photos, interests and what you are looking for.</p></div><div class="card"><div class="ico">${ic("heart", 22)}</div><b>Find your match</b><p class="mu" style="margin-bottom:0">Like people you click with. Mutual likes become matches.</p></div><div class="card"><div class="ico">${ic("video", 22)}</div><b>Chat and video date</b><p class="mu" style="margin-bottom:0">Talk privately, then meet face to face.</p></div></div>
 <div class="card"><b>${ic("shield", 16)} Safe by design</b><p class="mu" style="margin-bottom:0">Everyone is 18+. Only people you have matched with can message or call you. Report or block anyone in one tap.</p></div>
 <div class="card"><h2>${S.up ? "Create your account" : "Log in"}</h2>
-<label>Email</label><input id="em" type="email" autocomplete="email"><label>Password (min 8 characters)</label><input id="pw" type="password" autocomplete="${S.up ? "new-password" : "current-password"}">
+<label>Email</label><input id="em" type="email" autocomplete="email"><label>Password (min 8 characters)</label><input id="pw" type="password" onkeydown="if(event.key=='Enter')auth()" autocomplete="${S.up ? "new-password" : "current-password"}">
+<div id="amsg" class="amsg ${AM ? AM.k : ""}" style="display:${AM ? "block" : "none"}">${AM ? esc(AM.t) : ""}</div>
 <button class="pri" onclick="auth()">${S.up ? "Sign up" : "Log in"}</button>
 <p class="mu">${S.up ? "Already have an account?" : "New here?"} <a onclick="S.up=!S.up;draw()" style="color:var(--ac);cursor:pointer;font-weight:700">${S.up ? "Log in" : "Create an account"}</a></p></div>`;
 
+const friendlyAuth = m => {
+  m = String(m || "");
+  if (/invalid login/i.test(m)) return "Wrong email or password. Please try again.";
+  if (/not confirmed/i.test(m)) return "Please confirm your email first. Check your inbox and spam folder for our message.";
+  if (/already registered|already been registered/i.test(m)) return "An account with this email already exists. Try logging in instead.";
+  if (/rate limit|too many|security purposes/i.test(m)) return "Too many attempts. Please wait a few minutes and try again.";
+  if (/password/i.test(m) && /(least|short|weak)/i.test(m)) return "Your password is too short or too weak. Use at least 8 characters.";
+  if (/fetch|network|failed to/i.test(m)) return "Can’t reach the server. Check your internet connection and try again.";
+  if (/valid email|invalid email|email address/i.test(m)) return "Please enter a valid email address.";
+  return m || "Something went wrong. Please try again.";
+};
 window.auth = async () => {
+  const btn = document.querySelector("button.pri[onclick='auth()']");
   const e = document.getElementById("em").value.trim(), p = document.getElementById("pw").value;
-  const r = S.up ? await sb.auth.signUp({ email: e, password: p }) : await sb.auth.signInWithPassword({ email: e, password: p });
-  if (r.error) return note(r.error.message);
-  if (S.up && !r.data.session) return note("Check your email to confirm your account, then log in.");
-  await boot();
+  const msg = (t, k) => { AM = { t, k }; const b = document.getElementById("amsg"); if (b) { b.className = "amsg " + k; b.textContent = t; b.style.display = "block"; } };
+  if (!/^\S+@\S+\.\S+$/.test(e)) return msg("Please enter a valid email address.", "err");
+  if (p.length < 8) return msg("Your password must be at least 8 characters.", "err");
+  if (btn) { btn.disabled = true; btn.textContent = "Please wait…"; }
+  try {
+    if (S.up) {
+      const r = await sb.auth.signUp({ email: e, password: p });
+      if (r.error) throw r.error;
+      if (r.data.user && r.data.user.identities && r.data.user.identities.length === 0) throw new Error("already registered");
+      if (!r.data.session) {
+        S.up = false; AM = { t: "Account created! We sent a confirmation link to " + e + ". Click it, then log in here.", k: "ok" };
+        draw(); const el2 = document.getElementById("em"); if (el2) el2.value = e; return;
+      }
+    } else {
+      const r = await sb.auth.signInWithPassword({ email: e, password: p });
+      if (r.error) throw r.error;
+    }
+    AM = null; await boot();
+  } catch (err) { msg(friendlyAuth(err.message), "err"); }
+  finally { const b2 = document.querySelector("button.pri[onclick='auth()']"); if (b2) { b2.disabled = false; b2.textContent = S.up ? "Sign up" : "Log in"; } }
 };
 window.out = async () => { if (rx) { sb.removeChannel(rx); rx = null; } if (mc) { sb.removeChannel(mc); mc = null; } end(); await sb.auth.signOut(); U = null; S.me = null; P.length = 0; draw(); };
 window.draw = function () {
@@ -333,5 +369,10 @@ function listen() {
   if (!mc) mc = sb.channel("msgs:" + U.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async () => { await sync(); softDraw(); }).subscribe();
 }
 
+if (/error_description=/.test(location.hash)) {
+  const d = decodeURIComponent(((location.hash.match(/error_description=([^&]+)/) || [])[1] || "").replace(/\+/g, " "));
+  AM = { t: /expired|invalid/i.test(d) ? "That confirmation link has expired or was already used. Please log in, or sign up again to get a new link." : d, k: "err" };
+  history.replaceState(null, "", location.pathname + location.search);
+}
 await boot();
 })();

@@ -65,6 +65,7 @@ h2{margin:4px 0 10px;font-size:22px;letter-spacing:-.5px}h3{margin:0 0 8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.socs{display:flex;flex-wrap:wrap;padding:0 0 10px}
 .soc{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;margin:3px 7px 3px 0;cursor:pointer;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.15);transition:transform .15s}.soc:hover{transform:scale(1.12)}
 .msg.pic,.msg.me.pic,.msg.them.pic{padding:3px;background:none;border:0}.msg.pic img{max-width:240px;width:100%;border-radius:16px;display:block;cursor:pointer}
+.amsg{padding:10px 14px;border-radius:12px;margin:8px 0 12px;font-size:14px}.amsg.ok{background:color-mix(in srgb,#22c55e 16%,transparent);border:1px solid #22c55e66}.amsg.err{background:color-mix(in srgb,var(--ac) 12%,transparent);border:1px solid color-mix(in srgb,var(--ac) 40%,transparent)}
 .hero{position:relative;overflow:hidden;border-radius:28px;padding:44px 22px 30px;margin-bottom:16px;color:#fff;text-align:center;background:radial-gradient(120% 90% at 20% 0%,#ff5c80 0%,transparent 55%),radial-gradient(100% 90% at 100% 100%,#8b3dff 0%,transparent 60%),#2a1236}
 .hero h1{font-size:40px;line-height:1.05;letter-spacing:-1.5px;margin:14px 0 10px;font-weight:800}.hero p{opacity:.9;font-size:17px;margin:0 auto 22px;max-width:420px}
 .logo2{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:18px;background:rgba(255,255,255,.14);padding:6px 14px;border-radius:99px}
@@ -80,10 +81,10 @@ h2{margin:4px 0 10px;font-size:22px;letter-spacing:-.5px}h3{margin:0 0 8px}
 .cb{width:64px;height:64px;border-radius:50%;border:0;color:#fff;background:rgba(255,255,255,.18);backdrop-filter:blur(12px);display:grid;place-items:center;cursor:pointer}
 .cb.off{background:#fff;color:#111}.cb.red{background:#ef4444}.cb.red svg{transform:rotate(135deg)}.cb.green{background:#22c55e}
 </style></head><body>
-<div id="top"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:var(--ac)"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>lovestory<small>v15</small></span><div class="sr" style="cursor:pointer" onclick="if(S.me){T='discover';chat=null;draw();setTimeout(()=>{const e=document.getElementById('fq');e&&e.focus()},60)}">🔍 Search for love…</div><div class="me" id="tm"></div></div>
+<div id="top"><span class="logo"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:var(--ac)"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>lovestory<small>v16</small></span><div class="sr" style="cursor:pointer" onclick="if(S.me){T='discover';chat=null;draw();setTimeout(()=>{const e=document.getElementById('fq');e&&e.focus()},60)}">🔍 Search for love…</div><div class="me" id="tm"></div></div>
 <div id="nav"></div><div class="hearts" id="hh"></div>
 <div id="wrap"><aside class="side" id="sideL"></aside><main id="m"></main><aside id="sideR"></aside></div><div id="toast"></div>
-<script src="config.js?v=15"></script>
+<script src="config.js?v=16"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const P=[
@@ -118,8 +119,9 @@ const okH=(k,h)=>!!SOC[k]&&(SOC[k].re||/^[\w.\-]{1,40}$/).test(h);
 const sic=(k,s=18)=>SIC[k]?`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><path d="${SIC[k]}"/></svg>`:"";
 const soc=p=>Object.entries(p.so||{}).filter(([k,h])=>okH(k,h)).map(([k,h])=>{const n=SOC[k],st=`background:${n.c};color:${n.fg||"#fff"}`;return n.url?`<a class="soc" style="${st}" title="${n.name}" aria-label="${n.name}" href="${n.url}${h}" target="_blank" rel="noopener noreferrer">${sic(k,18)}</a>`:`<a class="soc" style="${st}" title="${n.name}: tap to copy" aria-label="${n.name}" onclick="navigator.clipboard&&navigator.clipboard.writeText('${h}');note('${n.name}: ${h} copied',1)">${sic(k,18)}</a>`}).join("");
 function note(m,ok){let b=document.getElementById("note");if(!b){b=document.createElement("div");b.id="note";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:92%;background:#c62828;color:#fff;padding:12px 16px;border-radius:12px;z-index:30;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:14px;cursor:pointer";b.onclick=()=>{b.style.display="none"};document.body.appendChild(b)}b.style.background=ok?"#3b2548":"#c62828";b.textContent=ok?m:m+"  (tap to close)";b.style.display="block";if(ok)setTimeout(()=>{b.style.display="none"},2500)}
-window.addEventListener("error",e=>note("Error: "+e.message+" ["+String(e.filename||"page").split("/").pop()+":"+e.lineno+":"+e.colno+"] "+String(e.error&&e.error.stack||"").split("\n").slice(1,4).map(x=>x.trim().slice(0,90)).join(" | ")));
-window.addEventListener("unhandledrejection",e=>note("Error: "+((e.reason&&e.reason.message)||e.reason)));
+const DBG=/[?&]debug/.test(location.search);
+window.addEventListener("error",e=>{console.error(e.error||e.message);if(DBG)note("Error: "+e.message+" ["+String(e.filename||"page").split("/").pop()+":"+e.lineno+":"+e.colno+"] "+String(e.error&&e.error.stack||"").split("\n").slice(1,4).map(x=>x.trim().slice(0,90)).join(" | "))});
+window.addEventListener("unhandledrejection",e=>{console.error(e.reason);if(DBG)note("Error: "+((e.reason&&e.reason.message)||e.reason))});
 const safeUrl=u=>/^https:\/\/[\w.\-\/~?=%&]+$/.test(u||"")?u:"";
 const det=p=>{const a=[p.job&&"💼 "+p.job,p.edu&&"🎓 "+p.edu,p.ht&&"📏 "+p.ht+" cm",p.ch&&"👶 "+p.ch].filter(Boolean);return a.length?`<div class="mu" style="margin:6px 0">${a.join(" · ")}</div>`:""};
 const gal=p=>(p.gl||[]).map(safeUrl).filter(Boolean).map(u=>`<img src="${u}" onclick="zoom(this.src)" style="width:72px;height:72px;object-fit:cover;border-radius:10px;margin:4px 6px 4px 0;cursor:pointer">`).join("");
@@ -209,4 +211,4 @@ function draw2(){document.getElementById("m").innerHTML=join();nav()}
 const hh=document.getElementById("hh");for(let k=0;k<18;k++){const i=document.createElement("i");i.textContent=["💗","💖","💕","❤️"][k%4];i.style.cssText=`left:${k*5.7%100}%;font-size:${16+k*5%26}px;animation-duration:${14+k*3%14}s;animation-delay:-${k*2.3%14}s`;hh.appendChild(i)}
 draw();
 </script>
-<script src="accounts.js?v=15"></script></body></html>
+<script src="accounts.js?v=16"></script></body></html>
