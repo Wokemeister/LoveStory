@@ -44,10 +44,10 @@ label{font-size:13px;color:var(--mu);font-weight:600}
 #toast .card{text-align:center;max-width:340px}
 h2{margin:4px 0 10px}.bdg{background:var(--ac);color:#fff;border-radius:99px;padding:0 7px;font-size:11px;margin-left:6px}
 </style></head><body>
-<div id="top"><span class="logo">💗 lovestory<small style="font-size:10px;font-weight:500;color:var(--mu);margin-left:4px;letter-spacing:0">v9</small></span><div class="sr" style="cursor:pointer" onclick="if(S.me){T='discover';chat=null;draw();setTimeout(()=>{const e=document.getElementById('fq');e&&e.focus()},60)}">🔍 Search for love…</div><div class="me" id="tm"></div></div>
+<div id="top"><span class="logo">💗 lovestory<small style="font-size:10px;font-weight:500;color:var(--mu);margin-left:4px;letter-spacing:0">v10</small></span><div class="sr" style="cursor:pointer" onclick="if(S.me){T='discover';chat=null;draw();setTimeout(()=>{const e=document.getElementById('fq');e&&e.focus()},60)}">🔍 Search for love…</div><div class="me" id="tm"></div></div>
 <div id="nav"></div><div class="hearts" id="hh"></div>
 <div id="wrap"><aside class="side" id="sideL"></aside><main id="m"></main><aside id="sideR"></aside></div><div id="toast"></div>
-<script src="config.js?v=9"></script>
+<script src="config.js?v=10"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const P=[
@@ -75,13 +75,13 @@ const pref=p=>!S.me||S.me.w=="Everyone"||(S.me.w=="Women"&&p.g=="Woman")||(S.me.
 const sh=p=>p.i.filter(x=>(S.me?.i||[]).includes(x));
 const comp=p=>Math.min(98,45+sh(p).length*17+(p.l==S.me?.l?10:0));
 function note(m){let b=document.getElementById("note");if(!b){b=document.createElement("div");b.id="note";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:92%;background:#c62828;color:#fff;padding:12px 16px;border-radius:12px;z-index:30;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:14px;cursor:pointer";b.onclick=()=>{b.style.display="none"};document.body.appendChild(b)}b.textContent=m+"  (tap to close)";b.style.display="block"}
-window.addEventListener("error",e=>note("Error: "+e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")"));
+window.addEventListener("error",e=>note("Error: "+e.message+" ["+String(e.filename||"page").split("/").pop()+":"+e.lineno+":"+e.colno+"] "+String(e.error&&e.error.stack||"").split("\n").slice(1,4).map(x=>x.trim().slice(0,90)).join(" | ")));
 window.addEventListener("unhandledrejection",e=>note("Error: "+((e.reason&&e.reason.message)||e.reason)));
 const safeUrl=u=>/^https:\/\/[\w.\-\/~?=%&]+$/.test(u||"")?u:"";
 const det=p=>{const a=[p.job&&"💼 "+p.job,p.edu&&"🎓 "+p.edu,p.ht&&"📏 "+p.ht+" cm",p.ch&&"👶 "+p.ch].filter(Boolean);return a.length?`<div class="mu" style="margin:6px 0">${a.join(" · ")}</div>`:""};
 const gal=p=>(p.gl||[]).map(safeUrl).filter(Boolean).map(u=>`<img src="${u}" onclick="zoom(this.src)" style="width:72px;height:72px;object-fit:cover;border-radius:10px;margin:4px 6px 4px 0;cursor:pointer">`).join("");
 function zoom(u){u=safeUrl(u);if(!u)return;const t=document.getElementById("toast");t.style.display="grid";t.innerHTML=`<div class="card" style="padding:8px;max-width:440px;text-align:center"><img src="${u}" style="width:100%;border-radius:10px"><br><br><button class="gh" onclick="document.getElementById('toast').style.display='none'">Close</button></div>`}
-const fit=p=>{const q=F.q.trim().toLowerCase();return(!q||[p.n,p.c,p.b,...(p.i||[])].join(" ").toLowerCase().includes(q))&&p.a>=F.min&&p.a<=F.max&&(F.l=="Any"||p.l==F.l)&&(F.i=="Any"||(p.i||[]).includes(F.i))};
+const fit=p=>{const q=String(F.q||"").trim().toLowerCase();return(!q||[p.n,p.c,p.b,...(p.i||[])].join(" ").toLowerCase().includes(q))&&p.a>=F.min&&p.a<=F.max&&(F.l=="Any"||p.l==F.l)&&(F.i=="Any"||(p.i||[]).includes(F.i))};
 function setF(k,v){F[k]=v;draw()}
 function fbar(){const opt=(arr,cur,any)=>arr.map(x=>`<option value="${x}" ${cur==x?"selected":""}>${x=="Any"?any:x}</option>`).join("");
 return`<div class="card" style="padding:10px"><input id="fq" placeholder="🔍 Search name, city or interest" value="${esc(F.q)}" style="margin:0" onchange="setF('q',this.value)">
@@ -116,7 +116,7 @@ return`<div class="card"><h2>Welcome to Lovestory 💘</h2><p class="mu">A place
 <label style="display:flex;gap:8px;align-items:center"><input id="ok" type="checkbox" style="width:auto;margin:0"> I confirm that I am 18 or older and looking for a serious connection.</label><br>
 <button class="pri" onclick="go()">${S.me?"Save profile":"Join Lovestory"}</button></div>`}
 function tg(x){const f=["n","a","c","b","job","edu","ht","g","w","l","ch"].map(k=>document.getElementById(k).value);sel=sel.includes(x)?sel.filter(y=>y!=x):[...sel,x];draw2();["n","a","c","b","job","edu","ht","g","w","l","ch"].forEach((k,i)=>document.getElementById(k).value=f[i])}
-function go(){const v=k=>document.getElementById(k).value.trim();
+function go(){const v=k=>{const e=document.getElementById(k);return e&&typeof e.value=="string"?e.value.trim():""};
 if(!v("n"))return note("Please enter your name.");if(+v("a")<18)return note("You must be 18 or older.");if(!document.getElementById("ok").checked)return note("Please confirm the checkbox.");
 S.me={n:v("n"),a:+v("a"),c:v("c"),g:v("g"),w:v("w"),l:v("l"),b:v("b"),i:sel.length?sel:["Coffee"],e:"😊",h:340};delete S._d;save();T="feed";draw()}
 function disc(){return fbar()+disc0()}
@@ -160,4 +160,4 @@ function draw2(){document.getElementById("m").innerHTML=join();nav()}
 const hh=document.getElementById("hh");for(let k=0;k<18;k++){const i=document.createElement("i");i.textContent=["💗","💖","💕","❤️"][k%4];i.style.cssText=`left:${k*5.7%100}%;font-size:${16+k*5%26}px;animation-duration:${14+k*3%14}s;animation-delay:-${k*2.3%14}s`;hh.appendChild(i)}
 draw();
 </script>
-<script src="accounts.js?v=9"></script></body></html>
+<script src="accounts.js?v=10"></script></body></html>
